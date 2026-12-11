@@ -7,6 +7,7 @@ AVVIO VELOCE (sul tuo PC)
 1. Doppio clic su  AVVIA_ASTA.bat   (serve Node.js 18 o più recente: https://nodejs.org)
 2. Si apre il tabellone:  http://localhost:3000/tabellone.html
 3. Gli altri inquadrano il QR sul tabellone (stessa Wi-Fi del PC).
+   Con la versione online (Render) la Wi-Fi non conta: si entra da qualsiasi rete, anche 4G.
 Se avevi già usato la versione 2, l'asta salvata viene importata da sola.
 
 

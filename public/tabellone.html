@@ -445,6 +445,9 @@ function renderPalco() {
     if (annuncio) p.appendChild(annuncio);
 }
 
+// true se il tabellone è aperto in locale (localhost o IP di casa): i telefoni devono stare sulla stessa Wi-Fi.
+// Online (es. Render) l'indirizzo è un nome pubblico e si entra da qualsiasi rete.
+const inRete = () => !localStorage.getItem(K('urlPubblico')) && /^(localhost|\d+\.\d+\.\d+\.\d+|\[.*\])$/.test(location.hostname);
 function urlTelefoni() {
     const pub = localStorage.getItem(K('urlPubblico'));
     if (pub) return pub.replace(/\/+$/, '') + '/smartphone.html?lega=' + encodeURIComponent(LID);
@@ -479,7 +482,7 @@ function palcoSetup() {
                 <div class="passo ${nSq ? 'fatto' : ''}" style="justify-content:center"><span class="n">${nSq ? '✓' : 2}</span><b class="titolo">Fate entrare i telefoni</b></div>
                 <div class="qr-box"><img src="/api/qr.svg?u=${encodeURIComponent(url)}" alt="QR"></div>
                 <div class="url">${esc(url.replace(/^https?:\/\//, ''))}</div>
-                <p class="muto" style="font-size:13px;margin:10px 0 0">Stessa rete Wi-Fi di questo PC. Inquadra il QR con la fotocamera.</p>
+                <p class="muto" style="font-size:13px;margin:10px 0 0">${inRete() ? 'Stessa rete Wi-Fi di questo PC. ' : 'Funziona da qualsiasi rete, anche col 4G. '}Inquadra il QR con la fotocamera.</p>
             </div>
         </div></div>`;
 }
@@ -781,21 +784,22 @@ function chiudiModale() { $$('.modale-sfondo').forEach(m => m.remove()); modaleS
 function apriCollega() {
     const lista = (info && info.indirizzi) || [];
     const url = urlTelefoni();
+    const locale = /^(localhost|\d+\.\d+\.\d+\.\d+|\[.*\])$/.test(location.hostname); // server sul PC: serve Wi-Fi o ngrok
     const m = modale(`<h2 class="titolo">📱 Collega gli smartphone</h2>
         <div style="display:grid;grid-template-columns:260px 1fr;gap:20px;align-items:center">
             <div class="qr-box" style="width:260px;height:260px;margin:0"><img src="/api/qr.svg?u=${encodeURIComponent(url)}"></div>
             <div>
                 <p style="margin-top:0">Inquadra il QR con la fotocamera oppure scrivi nel browser:</p>
                 <div class="url" style="text-align:left;font-size:24px">${esc(url)}</div>
-                ${lista.slice(1).map(i => `<div class="muto" style="font-size:13px;margin-top:4px">oppure ${esc(i.url)} <span class="muto">(${esc(i.nome)})</span></div>`).join('')}
+${locale ? `${lista.slice(1).map(i => `<div class="muto" style="font-size:13px;margin-top:4px">oppure ${esc(i.url)} <span class="muto">(${esc(i.nome)})</span></div>`).join('')}
                 <p class="muto" style="font-size:13px">I telefoni devono essere sulla <b>stessa Wi-Fi</b> di questo PC. Da fuori casa usa ngrok (vedi LEGGIMI) e incolla qui l'indirizzo che ti dà:</p>
-                <div style="display:flex;gap:6px"><input class="campo" id="c-pub" placeholder="https://....ngrok-free.app" value="${esc(localStorage.getItem(K('urlPubblico')) || '')}"><button class="btn" id="c-pub-ok">Usa</button></div>
+                <div style="display:flex;gap:6px"><input class="campo" id="c-pub" placeholder="https://....ngrok-free.app" value="${esc(localStorage.getItem(K('urlPubblico')) || '')}"><button class="btn" id="c-pub-ok">Usa</button></div>` : `<p class="muto" style="font-size:13px">L'app è online: i telefoni possono entrare <b>da qualsiasi rete</b>, Wi-Fi o 4G/5G, anche da fuori casa.</p>`}
                 <p class="muto" style="font-size:13px">Una volta aperta, dal menu del browser scegli <b>"Aggiungi a schermata Home"</b>: diventa un'app.</p>
                 <div class="card" style="padding:12px;margin-top:10px"><span class="etichetta">Co-Master da un altro PC/tablet</span>apri <b>${esc(location.origin)}/tabellone.html?lega=${esc(LID)}</b> · PIN <b class="num" style="font-size:22px;letter-spacing:.2em">${esc(pinMaster || '—')}</b>${LID !== 'principale' ? `<br><span class="muto">Codice lega per i telefoni: <b class="num" style="font-size:20px;color:var(--accento)">${esc(LID)}</b></span>` : ''}</div>
             </div>
         </div>
         <div style="text-align:right;margin-top:16px"><button class="btn" onclick="chiudiModale()">Chiudi</button></div>`, 760);
-    $('#c-pub-ok', m).onclick = () => {
+    if (locale) $('#c-pub-ok', m).onclick = () => {
         const v = $('#c-pub').value.trim();
         if (v && !/^https?:\/\//.test(v)) return toast('L\'indirizzo deve iniziare con https://', 'errore');
         v ? localStorage.setItem(K('urlPubblico'), v) : localStorage.removeItem(K('urlPubblico'));
