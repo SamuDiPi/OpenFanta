@@ -1,0 +1,17 @@
+{
+    "name": "Asta FantaSchifido",
+    "short_name": "Asta Fanta",
+    "description": "L'asta del fantacalcio dal vivo, dal tuo telefono",
+    "start_url": "/smartphone.html",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#060a13",
+    "theme_color": "#060a13",
+    "lang": "it",
+    "icons": [
+        { "src": "/icone/icona-192.png", "sizes": "192x192", "type": "image/png" },
+        { "src": "/icone/icona-512.png", "sizes": "512x512", "type": "image/png" },
+        { "src": "/icone/icona-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ]
+}

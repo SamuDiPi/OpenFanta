@@ -1,0 +1,20 @@
+npm install express
+npm install socket.io
+
+
+
+ipconfig
+
+node server.js
+
+scaricare node.js  --> https://nodejs.org/en
+
+Tu (dal PC Master): Apri Chrome o Edge e vai all'indirizzo:
+http://localhost:3000/tabellone.html
+
+Gli Spartani (dai loro Smartphone): Fagli aprire Safari o Chrome e fagli digitare il tuo IP seguito dalla porta 3000. Esempio:
+http://192.168.1.50:3000/smartphone.html
+
+ngrok http 3000
+
+https://dashboard.ngrok.com/usage

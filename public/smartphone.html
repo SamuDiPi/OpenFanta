@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060a13">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Asta Fanta">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icone/apple-touch-icon.png">
+<link rel="icon" href="/icone/icona-192.png">
+<title>Asta FantaSchifido</title>
+<link rel="stylesheet" href="/comune.css">
+<style>
+    html, body { height: 100%; }
+    body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+    input { -webkit-user-select: text; user-select: text; }
+    #app { display: grid; grid-template-rows: auto 1fr auto; height: 100dvh; height: 100vh; }
+    @supports (height: 100dvh) { #app { height: 100dvh; } }
+
+    /* intro */
+    #intro { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; text-align: center; padding: 30px; background: radial-gradient(circle at 50% 35%, #14203d, #04070d 70%); transition: opacity .5s, visibility .5s; }
+    #intro.via { opacity: 0; visibility: hidden; }
+    #intro h1 { font-size: 52px; line-height: .92; margin: 0; background: linear-gradient(180deg, #fff, var(--accento)); -webkit-background-clip: text; background-clip: text; color: transparent; animation: entraSu .8s both; }
+    #intro p { color: var(--oro); font-style: italic; font-size: 17px; line-height: 1.45; margin-top: 24px; animation: entraSu .8s .3s both; }
+
+    /* testata */
+    #testa { padding: calc(env(safe-area-inset-top) + 10px) 14px 10px; background: rgba(6, 10, 19, .85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--linea); }
+    .testa-riga { display: flex; align-items: center; gap: 10px; }
+    .mio-avatar { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-family: var(--font-titoli); font-weight: 900; color: #0a0f1a; flex: none; }
+    .mio-nome { font-weight: 800; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .crediti-grandi { margin-left: auto; text-align: right; line-height: 1; }
+    .crediti-grandi .v { font-family: var(--font-titoli); font-size: 30px; font-weight: 800; color: var(--accento); }
+    .crediti-grandi .l { font-size: 11px; color: var(--muto); white-space: nowrap; }
+    .slot-riga { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+    .slot-riga div { background: rgba(255, 255, 255, .05); border-radius: 10px; padding: 5px 4px; text-align: center; font-size: 12px; border-bottom: 3px solid; }
+    .slot-riga b { font-family: var(--font-titoli); font-size: 15px; }
+
+    #vista { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 14px 24px; }
+    .tab { display: none; } .tab.attiva { display: block; animation: fadeIn .2s; }
+
+    /* nav */
+    #nav { display: grid; grid-template-columns: repeat(5, 1fr); background: rgba(6, 10, 19, .92); backdrop-filter: blur(12px); border-top: 1px solid var(--linea); padding-bottom: env(safe-area-inset-bottom); }
+    #nav button { background: none; border: 0; padding: 8px 0 9px; color: var(--muto); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative; -webkit-tap-highlight-color: transparent; }
+    #nav button .ic { font-size: 21px; transition: transform .2s; }
+    #nav button.attiva { color: var(--accento); }
+    #nav button.attiva .ic { transform: translateY(-2px) scale(1.12); }
+    #nav .punto { position: absolute; top: 6px; right: calc(50% - 18px); width: 9px; height: 9px; border-radius: 50%; background: var(--offerta); display: none; }
+    #nav .punto.on { display: block; }
+
+    /* login */
+    #login { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 24px; background: var(--bg); }
+    #login .card { padding: 26px; width: min(420px, 100%); }
+
+    /* stati */
+    .hero { text-align: center; padding: 26px 10px; }
+    .hero .big { font-size: 64px; }
+    .hero h2 { font-size: 30px; margin: 8px 0 6px; }
+    .hero-turno { text-align: center; padding: 18px 12px; border-radius: 18px; background: linear-gradient(135deg, rgba(215, 255, 60, .2), rgba(215, 255, 60, .04)); border: 1px solid rgba(215, 255, 60, .4); margin-bottom: 14px; animation: popIn .4s; }
+    .hero-turno h2 { margin: 0; font-size: 28px; color: var(--accento); }
+
+    /* ricerca giocatori */
+    .barra-filtri { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin: 8px 0 10px; }
+    .barra-filtri .campo { padding: 10px; font-size: 14px; }
+    .ruoli-scelta { display: flex; gap: 6px; margin-bottom: 10px; }
+    .ruoli-scelta button { flex: 1; padding: 10px 0; border-radius: 12px; border: 1px solid var(--linea2); background: rgba(255, 255, 255, .04); font-weight: 800; font-family: var(--font-titoli); font-size: 16px; }
+    .ruoli-scelta button.sel { color: #0a0f1a; border-color: transparent; }
+    .ruoli-scelta button:disabled { opacity: .3; }
+    .lista-g { display: flex; flex-direction: column; gap: 8px; }
+    .gcard { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--bg2); border: 1px solid var(--linea); transition: transform .12s; }
+    .gcard:active { transform: scale(.98); }
+    .gcard .info { flex: 1; min-width: 0; }
+    .gcard .n { font-weight: 800; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gcard .s { font-size: 12.5px; color: var(--muto); margin-top: 2px; }
+    .gcard .q { text-align: right; font-family: var(--font-titoli); font-size: 22px; font-weight: 800; }
+    .gcard .q small { display: block; font-size: 10px; color: var(--muto); font-family: var(--font); font-weight: 600; }
+    .stella { font-size: 20px; padding: 4px; background: none; border: 0; filter: grayscale(1) opacity(.35); }
+    .stella.on { filter: none; }
+    .tit-barra { height: 4px; border-radius: 3px; background: rgba(255, 255, 255, .08); margin-top: 6px; overflow: hidden; width: 90px; }
+    .tit-barra i { display: block; height: 100%; background: var(--ok); }
+
+    /* asta */
+    .asta-card { padding: 18px; position: relative; overflow: hidden; }
+    .asta-card::before { content: ""; position: absolute; inset: 0; background: radial-gradient(400px 200px at 0 0, var(--cr), transparent 70%); opacity: .2; pointer-events: none; }
+    .asta-nome { font-size: 34px; line-height: 1; margin: 10px 0 2px; word-break: break-word; }
+    .asta-offerta-riga { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; gap: 10px; }
+    .asta-offerta { font-family: var(--font-titoli); font-size: 76px; font-weight: 900; line-height: .85; color: var(--offerta); display: inline-block; }
+    .asta-stato { text-align: center; font-weight: 800; padding: 12px; border-radius: 14px; margin: 12px 0; }
+    .asta-stato.tuo { background: var(--accento); color: #0a0f1a; animation: pulsa2 1.2s infinite; }
+    @keyframes pulsa2 { 50% { box-shadow: 0 0 0 10px rgba(215, 255, 60, 0); } 0% { box-shadow: 0 0 0 0 rgba(215, 255, 60, .5); } }
+    .asta-stato.testa { background: rgba(61, 155, 255, .18); color: var(--C); }
+    .asta-stato.fuori { background: rgba(255, 77, 94, .14); color: var(--errore); }
+    .asta-stato.attesa { background: rgba(255, 255, 255, .06); color: var(--muto); }
+    .rilanci { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .rilanci .btn { padding: 18px 0; font-size: 22px; font-family: var(--font-titoli); }
+    .libero { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 8px; }
+    .libero .campo { font-size: 20px; text-align: center; font-family: var(--font-titoli); }
+    .btn-lascio { width: 100%; margin-top: 10px; padding: 16px; font-size: 18px; }
+    .info-riga { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .storico-m { font-size: 13px; margin-top: 10px; }
+    .storico-m div { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed var(--linea); }
+
+    /* bottom sheet */
+    .foglio-sfondo { position: fixed; inset: 0; z-index: 4000; background: rgba(3, 6, 12, .6); backdrop-filter: blur(3px); animation: fadeIn .2s; }
+    .foglio { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4001; background: var(--bg2); border-radius: 22px 22px 0 0; padding: 10px 18px calc(18px + env(safe-area-inset-bottom)); border-top: 1px solid var(--linea2); animation: sale .3s cubic-bezier(.2, 1.1, .3, 1); max-height: 88vh; overflow: auto; }
+    .foglio .maniglia { width: 44px; height: 5px; border-radius: 3px; background: var(--linea2); margin: 0 auto 14px; }
+    @keyframes sale { from { transform: translateY(100%); } }
+    .stepper { display: grid; grid-template-columns: 56px 1fr 56px; gap: 8px; align-items: center; margin: 12px 0; }
+    .stepper .btn { height: 56px; font-size: 26px; padding: 0; }
+    .stepper input { height: 56px; font-size: 30px; text-align: center; font-family: var(--font-titoli); }
+
+    /* banner */
+    #banner { position: fixed; left: 10px; right: 10px; top: calc(env(safe-area-inset-top) + 10px); z-index: 6000; padding: 14px 16px; border-radius: 16px; background: var(--ok); color: #031b0e; font-weight: 800; box-shadow: var(--ombra); animation: scende .35s cubic-bezier(.2, 1.3, .4, 1); display: flex; gap: 10px; align-items: center; }
+    #banner.mio { background: var(--accento); color: #0a0f1a; }
+    @keyframes scende { from { transform: translateY(-140%); } }
+
+    #pausa { position: fixed; inset: 0; z-index: 5000; display: grid; place-items: center; text-align: center; background: rgba(4, 7, 13, .94); }
+    #pausa .icona { font-size: 100px; animation: dondola 2s ease-in-out infinite; display: inline-block; }
+    @keyframes dondola { 50% { transform: rotate(-12deg) translateY(-8px); } }
+
+    /* rosa / lega */
+    .sez { margin: 18px 0 8px; display: flex; justify-content: space-between; align-items: baseline; }
+    .sez b { font-family: var(--font-titoli); text-transform: uppercase; letter-spacing: .05em; }
+    .riga { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--linea); }
+    .riga .n { flex: 1; min-width: 0; }
+    .riga .n div:first-child { font-weight: 700; }
+    .vuoto { color: var(--muto); font-size: 13.5px; padding: 8px 2px; font-style: italic; }
+    details.sq { background: var(--bg2); border: 1px solid var(--linea); border-radius: 14px; margin-bottom: 8px; padding: 0 14px; }
+    details.sq summary { list-style: none; padding: 14px 0; display: flex; align-items: center; gap: 10px; font-weight: 800; }
+    details.sq summary::-webkit-details-marker { display: none; }
+    details.sq[open] summary { border-bottom: 1px solid var(--linea); }
+
+    /* lavagna */
+    #campo { position: relative; width: 100%; aspect-ratio: 3 / 4; border-radius: 14px; overflow: hidden; touch-action: none;
+        background: repeating-linear-gradient(0deg, #1d7a43 0 10%, #1a6f3d 10% 20%); border: 2px solid rgba(255, 255, 255, .6); }
+    #campo .linea { position: absolute; border: 2px solid rgba(255, 255, 255, .5); }
+    .chip-g { position: absolute; transform: translate(-50%, -50%); padding: 5px 9px; border-radius: 99px; font-size: 11px; font-weight: 800; white-space: nowrap; box-shadow: 0 3px 8px rgba(0, 0, 0, .5); touch-action: none; cursor: grab; }
+    .chip-g.P { background: var(--P); color: #000; } .chip-g.D { background: var(--D); color: #000; } .chip-g.C { background: var(--C); color: #fff; } .chip-g.A { background: var(--A); color: #fff; }
+    #panchina { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; min-height: 60px; background: var(--bg2); border-radius: 14px; margin-top: 10px; }
+    #panchina .chip-g { position: static; transform: none; }
+    #reaz-btn { position: fixed; right: 14px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 2500; width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--linea2); background: rgba(17,26,47,.92); font-size: 26px; box-shadow: var(--ombra); }
+    #reaz-barra { position: fixed; right: 12px; bottom: calc(136px + env(safe-area-inset-bottom)); z-index: 2500; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 10px; border-radius: 18px; background: rgba(17,26,47,.96); border: 1px solid var(--linea2); box-shadow: var(--ombra); animation: popIn .2s; }
+    #reaz-barra button { font-size: 28px; background: none; border: 0; padding: 4px; }
+    #reaz-barra button:active { transform: scale(1.3); }
+    .busta-box { padding: 16px; border-radius: 16px; background: linear-gradient(135deg, rgba(61,155,255,.18), rgba(61,155,255,.04)); border: 1px solid rgba(61,155,255,.4); }
+    .rivela { display: flex; justify-content: space-between; padding: 9px 12px; border-radius: 10px; background: rgba(255,255,255,.05); margin-top: 6px; animation: popIn .5s both; }
+    .rivela.prima { background: var(--accento); color: #0a0f1a; font-weight: 900; }
+    .scelta-stemma { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    .scelta-stemma button { font-size: 26px; padding: 8px 0; border-radius: 12px; border: 2px solid transparent; background: rgba(255,255,255,.05); }
+    .scelta-stemma button.sel { border-color: var(--accento); }
+    .scelta-colore { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+    .scelta-colore button { height: 40px; border-radius: 12px; border: 3px solid transparent; }
+    .scelta-colore button.sel { border-color: #fff; }
+    .scambio-card { padding: 12px; border-radius: 14px; background: var(--bg2); border: 1px solid var(--linea); margin-bottom: 8px; font-size: 14px; }
+    .scambio-card.per-me { border-color: var(--oro); }
+</style>
+</head>
+<body>
+
+<div id="intro">
+    <div><h1 class="titolo">Asta<br><span class="intro-lega">FantaSchifido</span></h1>
+    <p>"Giuro solennemente di nominare santi che non sono mai stati canonizzati dal Vaticano a causa di un modificatore di punteggio anche quest'anno."</p></div>
+</div>
+
+<div id="login" class="nascosto">
+    <div class="card">
+        <div class="logo" style="width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:28px;background:linear-gradient(135deg,var(--accento),#6ee7b7);margin-bottom:14px">🔨</div>
+        <h1 class="titolo" style="margin:0;font-size:30px">Asta <span class="intro-lega">FantaSchifido</span></h1>
+        <p class="muto" style="margin:6px 0 18px">Entra con il nome della tua squadra.</p>
+        <input class="campo" id="l-nome" placeholder="Nome squadra" maxlength="24" autocomplete="off" style="font-size:18px">
+        <div id="l-codice-box" class="nascosto" style="margin-top:10px">
+            <input class="campo num" id="l-codice" placeholder="Codice segreto (4 cifre)" inputmode="numeric" maxlength="6" style="font-size:20px;text-align:center;letter-spacing:.3em">
+            <p class="muto" style="font-size:12.5px;margin:6px 0 0">Lo trovi sul telefono con cui sei entrato la prima volta, o chiedilo al Master.</p>
+        </div>
+        <button class="btn primario grande" id="l-entra" style="width:100%;margin-top:14px">Entra</button>
+        <button class="btn fantasma" id="l-installa" style="width:100%;margin-top:8px">📲 Installa come app</button>
+    </div>
+</div>
+
+<div id="app" class="nascosto">
+    <header id="testa">
+        <div class="testa-riga">
+            <div class="mio-avatar" id="t-avatar">?</div>
+            <div style="min-width:0"><div class="mio-nome" id="t-nome"></div><div class="muto" style="font-size:12px" id="t-sotto"></div></div>
+            <div class="crediti-grandi"><div class="v num" id="t-crediti">0</div><div class="l">crediti · max <b id="t-max">0</b></div></div>
+        </div>
+        <div class="slot-riga" id="t-slot"></div>
+    </header>
+
+    <main id="vista">
+        <section class="tab attiva" id="tab-asta"></section>
+        <section class="tab" id="tab-rosa"></section>
+        <section class="tab" id="tab-lega"></section>
+        <section class="tab" id="tab-lista"></section>
+        <section class="tab" id="tab-log"></section>
+    </main>
+
+    <nav id="nav">
+        <button data-tab="asta" class="attiva"><span class="ic">🔨</span>Asta<span class="punto" id="punto-asta"></span></button>
+        <button data-tab="rosa"><span class="ic">👕</span>Rosa</button>
+        <button data-tab="lega"><span class="ic">🏆</span>Lega<span class="punto" id="punto-lega"></span></button>
+        <button data-tab="lista"><span class="ic">⭐</span>Lista</button>
+        <button data-tab="log"><span class="ic">📜</span>Cronaca</button>
+    </nav>
+</div>
+
+<button id="reaz-btn" class="nascosto" aria-label="Reazioni">😀</button>
+<div id="pausa" class="nascosto"><div><div class="icona">🍺</div><h1 class="titolo" style="color:var(--oro);font-size:40px;margin:10px 0 4px">Pausa birra</h1><p class="muto">Il Master ha messo in pausa l'asta.</p></div></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/comune.js"></script>
+<script src="/pagella.js"></script>
+<script>
+const LID = LEGA || localStorage.getItem('ultimaLega') || 'principale';
+localStorage.setItem('ultimaLega', LID);
+if (!LEGA) history.replaceState(null, '', location.pathname + '?lega=' + encodeURIComponent(LID));
+const socket = io({ query: { lega: LID } });
+socket.on('lega_inesistente', () => { localStorage.removeItem('ultimaLega'); document.body.innerHTML = '<div style="display:grid;place-items:center;height:100vh;text-align:center;padding:30px"><div><h1>Lega non trovata</h1><p class="muto">Il codice <b>' + esc(LID) + '</b> non esiste.</p><a class="btn primario" href="/index.html">Vai alle leghe</a></div></div>'; });
+let st = null, listone = [], mappa = new Map();
+let io_ = { nome: null, codice: null };
+let tabAttiva = 'asta';
+let prec = { chiave: null, offerta: null, flash: null, turnoSuonato: null, logLen: 0, primo: true };
+let filtri = { testo: '', squadra: '', ordine: 'quot', soloPreferiti: false, ruolo: null, limite: 60 };
+
+try { io_ = JSON.parse(localStorage.getItem('sessioneAsta_' + LID) || (LID === 'principale' ? localStorage.getItem('sessioneAsta') : null) || '{}'); } catch (e) { }
+const salvaSessione = () => localStorage.setItem('sessioneAsta_' + LID, JSON.stringify(io_));
+
+// ---------- intro ----------
+if (sessionStorage.getItem('introVista')) $('#intro').remove();
+else setTimeout(() => { $('#intro').classList.add('via'); sessionStorage.setItem('introVista', '1'); setTimeout(() => $('#intro') && $('#intro').remove(), 600); }, 2600);
+
+// ---------- preferiti (salvati sul telefono) ----------
+let preferiti = {};
+const chiavePref = () => 'preferiti_' + LID;
+const caricaPref = () => { try { preferiti = JSON.parse(localStorage.getItem(chiavePref()) || '{}'); } catch (e) { preferiti = {}; } };
+const salvaPref = () => localStorage.setItem(chiavePref(), JSON.stringify(preferiti));
+
+// ---------- accesso ----------
+async function login(nome, codice) {
+    const r = await new Promise(res => socket.emit('login', { nome, codice }, res));
+    if (r.ok) {
+        io_ = { nome: r.nome, codice: r.codice }; salvaSessione();
+        $('#login').classList.add('nascosto'); $('#app').classList.remove('nascosto');
+        render(); return true;
+    }
+    $('#login').classList.remove('nascosto'); $('#app').classList.add('nascosto');
+    if (r.serveCodice) { $('#l-codice-box').classList.remove('nascosto'); $('#l-nome').value = r.nome; }
+    if (nome) toast(r.errore, 'errore');
+    return false;
+}
+socket.on('connect', () => {
+    socket.emit('visibile', document.visibilityState === 'visible');
+    if (io_.nome) login(io_.nome, io_.codice);
+    else { $('#login').classList.remove('nascosto'); }
+});
+socket.on('disconnect', () => toast('Connessione persa, riconnessione...', 'errore'));
+$('#l-entra').onclick = () => { sbloccaAudio(); const n = $('#l-nome').value.trim(); if (n) login(n, $('#l-codice').value.trim()); };
+$('#l-nome').addEventListener('keydown', e => { if (e.key === 'Enter') $('#l-entra').click(); });
+$('#l-codice').addEventListener('keydown', e => { if (e.key === 'Enter') $('#l-entra').click(); });
+socket.on('server_resettato', d => {
+    if (d && d.tieniSquadre) { toast('Nuova asta: rose azzerate'); return; }
+    io_ = {}; salvaSessione(); $('#app').classList.add('nascosto'); $('#login').classList.remove('nascosto'); $('#l-codice-box').classList.add('nascosto');
+    toast('Il Master ha azzerato l\'asta: rientra con la tua squadra');
+});
+socket.on('eliminata', () => { io_ = {}; salvaSessione(); $('#app').classList.add('nascosto'); $('#login').classList.remove('nascosto'); toast('La tua squadra è stata eliminata dal Master', 'errore'); });
+socket.on('rinominata', n => { io_.nome = n; salvaSessione(); toast('La tua squadra ora si chiama ' + n); });
+socket.on('avviso', a => toast(a.msg, a.tipo));
+socket.on('reazione', r => { if (r.squadra !== io_.nome) emojiVolante(r.e, r.squadra, document.body, 42); });
+document.addEventListener('visibilitychange', () => socket.emit('visibile', document.visibilityState === 'visible'));
+socket.on('listone', l => { listone = l; mappa = new Map(l.map(g => [String(g.Id), g])); prec.chiave = null; render(); });
+socket.on('stato', s => {
+    sincronizzaOra(s.now);
+    const primaVolta = !st; st = s;
+    if (primaVolta) caricaPref();
+    $$('.intro-lega').forEach(e => e.textContent = s.config.nomeLega);
+    document.title = 'Asta ' + s.config.nomeLega;
+    render();
+});
+
+const io_sq = () => st && st.squadre.find(s => s.nomeSquadra === io_.nome);
+const presi = () => { const m = new Map(); st.squadre.forEach(s => s.acquisti.forEach(a => m.set(String(a.id), s.nomeSquadra))); return m; };
+const A = (ev, dati) => invia(socket, ev, dati);
+
+// ---------- NAV ----------
+$('#nav').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) vaiTab(b.dataset.tab); });
+function vaiTab(t) {
+    tabAttiva = t;
+    $$('#nav button').forEach(b => b.classList.toggle('attiva', b.dataset.tab === t));
+    $$('.tab').forEach(s => s.classList.toggle('attiva', s.id === 'tab-' + t));
+    if (t === 'asta') $('#punto-asta').classList.remove('on');
+    if (t === 'lega') $('#punto-lega').classList.remove('on');
+    renderTab();
+    $('#vista').scrollTop = 0;
+}
+
+// ---------- RENDER ----------
+function render() {
+    if (!st || !io_.nome) return;
+    const me = io_sq();
+    if (!me) return;
+    impostaPersonalizzazioni(st.squadre);
+    $('#reaz-btn').classList.toggle('nascosto', !st.config.reazioni || st.fase === 'setup');
+    const inArrivo = (st.scambi || []).filter(x => x.a === me.nomeSquadra && x.stato === 'proposto').length;
+    $('#punto-lega').classList.toggle('on', inArrivo > 0 && tabAttiva !== 'lega');
+    renderTesta(me);
+    $('#pausa').classList.toggle('nascosto', !st.inPausa);
+    renderAsta(me);
+    if (tabAttiva !== 'asta') renderTab();
+    gestisciFlash(me);
+    gestisciTerzoPortiere(me);
+    gestisciWakeLock();
+    prec.primo = false;
+}
+function renderTab() {
+    const me = io_sq(); if (!me) return;
+    if (tabAttiva === 'rosa') renderRosa(me);
+    else if (tabAttiva === 'lega') renderLega();
+    else if (tabAttiva === 'lista') renderLista();
+    else if (tabAttiva === 'log') renderLog();
+}
+function renderTesta(me) {
+    $('#t-avatar').textContent = avatarTesto(me.nomeSquadra); $('#t-avatar').style.background = coloreSquadra(me.nomeSquadra);
+    $('#t-nome').textContent = me.nomeSquadra;
+    const pos = st.ordine.indexOf(me.nomeSquadra) + 1;
+    $('#t-sotto').textContent = `${st.config.nomeLega} · ${pos}° nell'ordine${st.modalita === 'riparazione' ? ' · riparazione' : ''}`;
+    const c = $('#t-crediti');
+    if (c.textContent !== String(me.crediti)) { c.textContent = me.crediti; if (!prec.primo) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } }
+    $('#t-max').textContent = me.maxPuntata;
+    $('#t-slot').innerHTML = RUOLI.map(r => `<div style="border-color:${COLORI_RUOLI[r]}"><span class="col-${r}">${r}</span> <b>${me.slot[r]}</b><span class="muto">/${st.config.limiti[r]}</span></div>`).join('');
+}
+
+// ---------- TAB ASTA (dipende dalla fase) ----------
+function renderAsta(me) {
+    const box = $('#tab-asta');
+    const a = st.asta;
+    const mioTurnoChiamata = st.fase === 'chiamata' && st.turnoDi === me.nomeSquadra;
+    const chiave = [st.fase, st.turnoDi, st.faseRuolo, a && a.giocatore && a.giocatore.Id, st.modalita, me.svincoliConfermati, st.squadre.length, st.chiamataLibera].join('|');
+    // notifiche di turno
+    const aperta = a && !a.conclusa && a.tipo !== 'turni' && a.partecipanti[me.nomeSquadra] === 'attivo' && a.chiamante !== me.nomeSquadra;
+    const tag = mioTurnoChiamata ? 'c' + st.turnoDi + st.squadre.reduce((s, x) => s + x.acquisti.length, 0) : (a && a.turnoDi === me.nomeSquadra ? 'r' + a.offerta : aperta ? 'n' + a.giocatore.Id : null);
+    if (tag && tag !== prec.turnoSuonato) { suoni.turno(); if (navigator.vibrate) navigator.vibrate([180, 80, 180]); if (tabAttiva !== 'asta') { $('#punto-asta').classList.add('on'); toast(mioTurnoChiamata ? '🎙️ Tocca a te chiamare!' : aperta ? (a.tipo === 'busta' ? '✉️ Busta chiusa: fai la tua offerta!' : '⚡ Asta aperta: rilancia!') : '💰 Tocca a te rilanciare!', 'ok'); } }
+    prec.turnoSuonato = tag;
+    const chiaveBase = chiave.split('|').slice(0, 4).join('|');
+    if (prec.chiaveBase !== chiaveBase && tabAttiva === 'asta') $('#vista').scrollTop = 0;
+    prec.chiaveBase = chiaveBase;
+
+    if (st.fase === 'asta' && a && a.giocatore) {
+        if (prec.chiave !== chiave) { box.innerHTML = htmlAsta(); prec.offerta = null; }
+        prec.chiave = chiave; aggiornaAsta(me); return;
+    }
+    if (st.fase === 'chiamata' && mioTurnoChiamata) {
+        if (prec.chiave !== chiave) { box.innerHTML = htmlChiamata(me); filtri.ruolo = null; filtri.limite = 60; impostaRuoloDefault(me); disegnaRuoli(me); $('#f-testo').value = filtri.testo; }
+        prec.chiave = chiave; aggiornaLista(); return;
+    }
+    if (st.fase === 'svincoli') {
+        if (prec.chiave !== chiave) box.innerHTML = htmlSvincoli(me);
+        prec.chiave = chiave; aggiornaSvincoli(me); return;
+    }
+    prec.chiave = chiave + Math.random();
+    if (st.fase === 'setup') {
+        box.innerHTML = `<div class="hero"><div class="big">⏳</div><h2 class="titolo">Sei dentro!</h2><p class="muto">Aspettiamo che il Master dia il via.</p></div>
+        <div class="card" style="padding:16px;text-align:center"><div class="etichetta muto" style="font-size:12px;text-transform:uppercase;letter-spacing:.08em">Il tuo codice segreto</div><div class="num" style="font-size:40px;letter-spacing:.3em;color:var(--oro)">${esc(io_.codice || '')}</div><div class="muto" style="font-size:12.5px">Ti serve per rientrare da un altro telefono. Non dirlo agli avversari 😏</div></div>
+        <div class="sez"><b>In lega (${st.squadre.length})</b></div>
+        ${st.squadre.map((s, i) => `<div class="riga"><span class="num muto" style="width:22px">${i + 1}</span><span class="pallino ${s.online ? 'on' : ''}"></span><span class="n"><div>${esc(s.nomeSquadra)}</div></span></div>`).join('')}
+        ${cartaNotifiche()}
+        ${pulsanteInstalla()}`;
+    } else if (st.fase === 'chiamata') {
+        const n = st.ordine.length, mio = st.ordine.indexOf(me.nomeSquadra), suo = st.ordine.indexOf(st.turnoDi);
+        const fra = (mio - suo + n) % n;
+        box.innerHTML = `<div class="hero"><div class="avatar" style="width:90px;height:90px;border-radius:26px;margin:0 auto;display:grid;place-items:center;font-family:var(--font-titoli);font-weight:900;font-size:36px;color:#0a0f1a;background:${coloreSquadra(st.turnoDi)};animation:popIn .4s">${esc(avatarTesto(st.turnoDi))}</div>
+            <p class="muto titolo" style="margin:16px 0 0;letter-spacing:.15em">Sta chiamando</p><h2 class="titolo">${esc(st.turnoDi)}</h2>
+            ${!st.chiamataLibera ? `<p>Si chiamano i <b class="col-${st.faseRuolo}">${NOMI_RUOLI[st.faseRuolo]}</b></p>` : ''}
+            <p class="muto">${me.ritirato ? 'Hai dichiarato di aver finito.' : fra > 0 ? `Il tuo turno tra <b style="color:var(--testo)">${fra}</b> chiamat${fra > 1 ? 'e' : 'a'} (se nessuno salta).` : ''}</p></div>
+            ${st.modalita === 'riparazione' ? `<button class="btn" style="width:100%" data-az="ritirati">${me.ritirato ? '↩️ Rientra nell\'asta' : '🛑 Ho finito gli acquisti'}</button>` : ''}
+            <p class="muto" style="text-align:center;font-size:13px;margin-top:16px">Intanto prepara la tua lista nella scheda ⭐</p>`;
+    } else if (st.fase === 'fine') {
+        box.innerHTML = `<div class="hero"><div class="big">🏁</div><h2 class="titolo" style="color:var(--offerta)">${st.modalita === 'riparazione' ? 'Riparazione finita!' : 'Asta finita!'}</h2><p class="muto">Andate in pace. Hai speso <b style="color:var(--testo)">${me.spesi}</b> crediti, te ne restano <b style="color:var(--accento)">${me.crediti}</b>.</p></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn oro" data-az="pagella-mia">📸 La mia pagella</button><button class="btn" data-az="pagella-lega">🏆 Pagella lega</button></div>
+        <button class="btn primario" style="width:100%;margin-top:8px" onclick="vaiTab('rosa')">👕 Guarda la tua rosa</button>`;
+    }
+}
+
+// --- chiamata ---
+function htmlChiamata(me) {
+    const rip = st.modalita === 'riparazione', libera = st.chiamataLibera;
+    const squadre = [...new Set(listone.map(g => g.Squadra))].filter(s => s && s !== '-').sort();
+    return `<div class="hero-turno"><h2 class="titolo">🎙️ Tocca a te!</h2><div style="margin-top:4px">${libera ? 'Chiama un giocatore di qualsiasi ruolo in cui hai posto' : `Chiama un <b class="col-${st.faseRuolo}">${NOME_RUOLO[st.faseRuolo].toLowerCase()}</b>`}</div></div>
+        ${libera ? `<div class="ruoli-scelta" id="f-ruoli"></div>` : ''}${rip ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px"><button class="btn" data-az="passa">⏭ Passo</button><button class="btn" data-az="ritirati">🛑 Ho finito</button></div>` : ''}
+        <input class="campo" id="f-testo" placeholder="🔎 Cerca giocatore o squadra..." autocomplete="off" style="font-size:16px">
+        <div class="barra-filtri">
+            <select class="campo" id="f-squadra"><option value="">Tutte le squadre</option>${squadre.map(s => `<option ${s === filtri.squadra ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
+            <select class="campo" id="f-ordine">${[['quot', 'Quotazione ↓'], ['fvm', 'FVM ↓'], ['tit', 'Titolarità ↓'], ['nome', 'Nome A-Z'], ['economici', 'Più economici']].map(([v, t]) => `<option value="${v}" ${v === filtri.ordine ? 'selected' : ''}>${t}</option>`).join('')}</select>
+            <button class="btn ${filtri.soloPreferiti ? 'oro' : ''}" id="f-pref" style="padding:10px 12px">⭐</button>
+        </div>
+        <div class="lista-g" id="f-lista"></div>`;
+}
+function impostaRuoloDefault(me) {
+    if (!st.chiamataLibera) { filtri.ruolo = st.faseRuolo; return; }
+    if (!filtri.ruolo || me.slot[filtri.ruolo] >= st.config.limiti[filtri.ruolo]) filtri.ruolo = RUOLI.find(r => me.slot[r] < st.config.limiti[r]) || 'P';
+}
+function disegnaRuoli(me) {
+    const box = $('#f-ruoli'); if (!box) return;
+    box.innerHTML = RUOLI.map(r => { const pieno = me.slot[r] >= st.config.limiti[r]; return `<button data-ruolo="${r}" ${pieno ? 'disabled' : ''} class="${filtri.ruolo === r ? 'sel' : ''}" style="${filtri.ruolo === r ? `background:${COLORI_RUOLI[r]}` : ''}">${r} <span style="font-size:11px;opacity:.7">${st.config.limiti[r] - me.slot[r]}</span></button>`; }).join('');
+}
+function filtraGiocatori() {
+    const p = presi();
+    const q = normalizza(filtri.testo.trim());
+    let l = listone.filter(g => !p.has(String(g.Id)) && g.Ruolo === filtri.ruolo);
+    if (filtri.squadra) l = l.filter(g => g.Squadra === filtri.squadra);
+    if (q) l = l.filter(g => normalizza(g.Nome).includes(q) || normalizza(g.Squadra).includes(q) || (st.config.mantra && normalizza(g.RuoloMantra).split(/[;,\s]+/).includes(q)));
+    if (filtri.soloPreferiti) l = l.filter(g => preferiti[g.Id] != null);
+    const ord = { quot: (a, b) => b.Quotazione - a.Quotazione, fvm: (a, b) => (b.FVM || 0) - (a.FVM || 0), tit: (a, b) => (b.Titolarita || 0) - (a.Titolarita || 0), nome: (a, b) => a.Nome.localeCompare(b.Nome), economici: (a, b) => a.Quotazione - b.Quotazione }[filtri.ordine];
+    return l.sort(ord);
+}
+function cardGiocatore(g, extra = '') {
+    const pref = preferiti[g.Id] != null;
+    return `<div class="gcard" data-g="${esc(g.Id)}">
+        <span class="ruolo ${g.Ruolo}">${g.Ruolo}</span>
+        <div class="info"><div class="n">${esc(g.Nome)}</div><div class="s">${st.config.mantra && g.RuoloMantra ? `<b>${esc(g.RuoloMantra)}</b> · ` : ''}${esc(g.Squadra)}${g.FVM != null ? ` · FVM ${g.FVM}` : ''}${pref && preferiti[g.Id] ? ` · ⭐ max ${preferiti[g.Id]}` : ''}${extra}</div>
+        ${g.Titolarita != null ? `<div class="tit-barra" title="Titolarità ${g.Titolarita}%"><i style="width:${g.Titolarita}%;background:${g.Titolarita >= 70 ? 'var(--ok)' : g.Titolarita >= 40 ? 'var(--oro)' : 'var(--errore)'}"></i></div>` : ''}</div>
+        <div class="q">${g.Quotazione}<small>quot.</small></div>
+        <button class="stella ${pref ? 'on' : ''}" data-stella="${esc(g.Id)}">⭐</button>
+    </div>`;
+}
+function aggiornaLista() {
+    const box = $('#f-lista'); if (!box) return;
+    if (!listone.length) { box.innerHTML = '<div class="vuoto">Il Master non ha ancora caricato il listone.</div>'; return; }
+    const l = filtraGiocatori();
+    box.innerHTML = l.slice(0, filtri.limite).map(g => cardGiocatore(g)).join('') +
+        (l.length > filtri.limite ? `<button class="btn" data-az="altri" style="width:100%">Mostra altri (${l.length - filtri.limite})</button>` : '') +
+        (l.length ? '' : '<div class="vuoto">Nessun giocatore libero con questi filtri.</div>');
+}
+$('#tab-asta').addEventListener('input', e => {
+    if (e.target.id === 'f-testo') { filtri.testo = e.target.value; filtri.limite = 60; aggiornaLista(); }
+});
+$('#tab-asta').addEventListener('change', e => {
+    if (e.target.id === 'f-squadra') { filtri.squadra = e.target.value; aggiornaLista(); }
+    if (e.target.id === 'f-ordine') { filtri.ordine = e.target.value; aggiornaLista(); }
+});
+
+// stima del valore (FVM su base 1000 crediti)
+function stima(g) {
+    const C = st.config.crediti;
+    const s = g.FVM != null ? Math.round(g.FVM * C / 1000) : Math.round(g.Quotazione * ({ P: 1.3, D: 1.4, C: 1.6, A: 1.8 }[g.Ruolo]) * C / 500);
+    return { min: Math.max(1, Math.round(s * .8)), max: Math.max(1, Math.round(s * 1.2)) };
+}
+
+function apriFoglioChiamata(g) {
+    const me = io_sq();
+    const base = st.config.baseDaQuotazione ? Math.max(1, g.Quotazione) : 1;
+    const s = stima(g);
+    const f = foglio(`
+        <div style="display:flex;align-items:center;gap:10px"><span class="ruolo ${g.Ruolo}" style="height:38px;min-width:38px;font-size:20px">${g.Ruolo}</span><div><div class="titolo" style="font-size:28px;line-height:1">${esc(g.Nome)}</div><div class="muto">${esc(g.Squadra)}</div></div></div>
+        <div class="info-riga"><span class="chip">Quot. <b>${g.Quotazione}</b></span>${g.FVM != null ? `<span class="chip">FVM <b>${g.FVM}</b></span>` : ''}${g.Titolarita != null ? `<span class="chip">Tit. <b>${g.Titolarita}%</b></span>` : ''}<span class="chip">Stima <b>${s.min}–${s.max}</b></span></div>
+        <div class="stepper"><button class="btn" data-step="-1">−</button><input class="campo" id="c-off" type="number" inputmode="numeric" value="${base}"><button class="btn" data-step="1">+</button></div>
+        <div class="muto" style="font-size:13px;text-align:center">Minimo ${base} · massimo ${(me.maxPerRuolo || {})[g.Ruolo] ?? me.maxPuntata} (${me.crediti ? Math.round(base / me.crediti * 100) : 0}% dei tuoi crediti)</div>
+        ${st.config.tipoAsta !== 'turni' ? `<div class="muto" style="font-size:12.5px;text-align:center;margin-top:4px">${st.config.tipoAsta === 'busta' ? '✉️ Busta chiusa: gli altri faranno un\'offerta segreta, a parità vinci tu.' : '⚡ Rilancio libero: chiunque potrà rilanciare quando vuole.'}</div>` : ''}
+        <button class="btn primario grande" style="width:100%;margin-top:14px" id="c-chiama">🎙️ Chiama ${esc(g.Nome)}</button>`);
+    const inp = $('#c-off', f);
+    f.addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) { inp.value = Math.max(base, (+inp.value || base) + +b.dataset.step); } });
+    $('#c-chiama', f).onclick = async () => {
+        const r = await A('chiama', { id: g.Id, offerta: inp.value });
+        if (r.ok) { chiudiFoglio(); filtri.testo = ''; }
+    };
+}
+
+// --- asta ---
+function htmlAsta() {
+    const a = st.asta, g = a.giocatore;
+    return `<div class="card asta-card" style="--cr:${COLORI_RUOLI[g.Ruolo]}">
+        <div style="display:flex;align-items:center;gap:8px"><span class="ruolo ${g.Ruolo}">${g.Ruolo}</span><span class="muto">${esc(g.Squadra)}</span><span style="margin-left:auto" class="muto" id="m-chiamante"></span></div>
+        <div class="asta-nome titolo">${esc(g.Nome)}</div>
+        <div class="info-riga"><span class="chip">Quot. <b>${g.Quotazione}</b></span>${g.FVM != null ? `<span class="chip">FVM <b>${g.FVM}</b></span>` : ''}${g.Titolarita != null ? `<span class="chip">Tit. <b>${g.Titolarita}%</b></span>` : ''}${a.consiglio ? `<span class="chip">Stima <b>${a.consiglio.min}–${a.consiglio.max}</b></span>` : ''}</div>
+        <div class="asta-offerta-riga">
+            <div><div class="muto" style="font-size:12px">OFFERTA DI <b id="m-vincente" style="color:var(--testo)"></b></div><div class="asta-offerta" id="m-offerta">0</div></div>
+            <div id="m-anello">${anelloHTML(96, 9)}</div>
+        </div>
+        <div id="m-pref"></div>
+        ${st.config.mantra && g.RuoloMantra ? `<div class="muto" style="font-size:12.5px;margin-top:8px">Mantra: <b>${esc(g.RuoloMantra)}</b></div>` : ''}
+    </div>
+    <div class="asta-stato" id="m-stato"></div>
+    <div id="m-comandi">
+        <div class="rilanci"><button class="btn verde" data-ril="1">+1</button><button class="btn verde" data-ril="5">+5</button><button class="btn verde" data-ril="10">+10</button></div>
+        <div class="libero"><input class="campo" id="m-libero" type="number" inputmode="numeric" placeholder="Offerta libera"><button class="btn" data-az="libero" style="background:#7c4dff;border-color:transparent">OFFRI</button></div>
+        <button class="btn pericolo btn-lascio" data-az="lascio">🏳️ LASCIO</button>
+    </div>
+    <div class="busta-box nascosto" id="m-busta">
+        <div style="font-weight:800;margin-bottom:8px">✉️ La tua offerta segreta</div>
+        <div class="libero" style="margin-top:0"><input class="campo" id="m-busta-val" type="number" inputmode="numeric" placeholder="Offerta"><button class="btn primario" data-az="busta">CONSEGNA</button></div>
+        <button class="btn fantasma" data-az="busta-passo" style="width:100%;margin-top:6px">Non mi interessa (passo)</button>
+    </div>
+    <div id="m-rivelate"></div>
+    <div class="storico-m" id="m-storico"></div>`;
+}
+function aggiornaAsta(me) {
+    const a = st.asta;
+    const off = $('#m-offerta');
+    if (prec.offerta !== null && prec.offerta !== a.offerta) { off.classList.remove('bump'); void off.offsetWidth; off.classList.add('bump'); if (a.vincente !== me.nomeSquadra) suoni.rilancio(); }
+    off.textContent = a.offerta; prec.offerta = a.offerta;
+    $('#m-vincente').textContent = a.vincente === me.nomeSquadra ? 'TE' : a.vincente;
+    $('#m-chiamante').textContent = 'chiamato da ' + a.chiamante;
+    const stato = $('#m-stato'), com = $('#m-comandi'), bx = $('#m-busta');
+    const part = a.partecipanti[me.nomeSquadra];
+    const max = (me.maxPerRuolo || {})[a.giocatore.Ruolo] ?? me.maxPuntata;
+    const io = me.nomeSquadra;
+    const mioTurno = a.tipo === 'turni' ? a.turnoDi === io && !st.inPausa : a.tipo === 'libero' ? part === 'attivo' && a.vincente !== io && !st.inPausa : false;
+    const miaBusta = (prec.buste || {})[a.giocatore.Id];
+    let cls = 'attesa', txt = '';
+    if (a.conclusa) { cls = a.vincente === io ? 'tuo' : 'attesa'; txt = a.vincente === io ? '🎉 L\'HAI PRESO TU! Attendi la conferma' : `🔨 Vince ${a.vincente} — attendi la conferma`; }
+    else if (a.tipo === 'busta') {
+        if (a.chiamante === io) { cls = 'testa'; txt = `✉️ Hai chiamato a ${a.offerta}: aspetta le buste degli altri`; }
+        else if (part === 'attivo') { cls = (a.consegnate || []).includes(io) ? 'testa' : 'tuo'; txt = (a.consegnate || []).includes(io) ? `✉️ Busta consegnata${miaBusta != null ? ' (' + (miaBusta || 'passo') + ')' : ''}: puoi cambiarla finché non si chiude` : '✉️ BUSTA CHIUSA: scrivi la tua offerta segreta'; }
+        else if (part === 'lasciato') { cls = 'fuori'; txt = 'Hai passato'; }
+        else { cls = 'fuori'; txt = part === 'escluso' ? 'Reparto già completo: non partecipi' : 'Crediti insufficienti'; }
+    }
+    else if (mioTurno) { cls = 'tuo'; txt = a.tipo === 'libero' ? '⚡ RILANCIO LIBERO: offri quando vuoi!' : '💰 TOCCA A TE: rilancia o lascia'; }
+    else if (a.vincente === io) { cls = 'testa'; txt = a.tipo === 'libero' ? '👑 Sei in testa: se nessuno rilancia è tuo' : '👑 Sei in testa. Aspetta...'; }
+    else if (part === 'escluso') { cls = 'fuori'; txt = 'Reparto già completo: non partecipi'; }
+    else if (part === 'senza_crediti') { cls = 'fuori'; txt = 'Crediti insufficienti per rilanciare'; }
+    else if (part === 'lasciato') { cls = 'fuori'; txt = 'Hai lasciato questa asta'; }
+    else txt = `In attesa: rilancia ${a.turnoDi || '...'}`;
+    stato.className = 'asta-stato ' + cls; stato.textContent = txt;
+    const puo = mioTurno && !a.conclusa;
+    com.style.display = (a.tipo !== 'busta' && part === 'attivo' && !a.conclusa && a.vincente !== io) ? '' : 'none';
+    $$('#m-comandi button, #m-comandi input').forEach(b => b.disabled = !puo);
+    $$('[data-ril]').forEach(b => { const v = a.offerta + +b.dataset.ril; if (v > max) b.disabled = true; });
+    const lib = $('#m-libero'); if (lib) lib.placeholder = `da ${a.offerta + 1} a ${max}`;
+    bx.classList.toggle('nascosto', !(a.tipo === 'busta' && !a.conclusa && part === 'attivo' && a.chiamante !== io));
+    const bv = $('#m-busta-val'); if (bv && document.activeElement !== bv) bv.placeholder = `da ${a.offerta + 1} a ${max}`;
+    $('#m-rivelate').innerHTML = a.conclusa && a.rivelate && a.rivelate.length ? '<div class="sez"><b>✉️ Buste aperte</b></div>' + a.rivelate.map((b, i) => `<div class="rivela ${i === 0 ? 'prima' : ''}" style="animation-delay:${i * .25}s"><span>${esc(b.squadra)}</span><b class="num">${b.valore}</b></div>`).join('') : '';
+    const pmax = preferiti[a.giocatore.Id];
+    $('#m-pref').innerHTML = pmax != null ? `<div class="chip" style="margin-top:12px;background:rgba(255,201,60,.15);border-color:rgba(255,201,60,.4)">⭐ Nella tua lista${pmax ? `: max <b>${pmax}</b>` : ''}${pmax && a.offerta >= pmax ? ' — <b style="color:var(--errore)">superato!</b>' : ''}</div>` : '';
+    $('#m-storico').innerHTML = [...a.offerte].reverse().slice(0, 6).map((o, i) => `<div style="${i === 0 ? 'color:var(--accento);font-weight:800' : ''}"><span>${esc(o.squadra)}</span><b class="num">${o.valore}</b></div>`).join('');
+}
+
+// --- svincoli ---
+function rimborsoStimato(a) {
+    const rip = st.riparazione || {}; const g = mappa.get(String(a.id));
+    const regola = !g ? rip.rimborsoCeduti : rip.rimborso;
+    return { costo: a.costo, meta: Math.ceil(a.costo / 2), quotazione: g ? g.Quotazione : a.costo, max: Math.max(a.costo, g ? g.Quotazione : 0), zero: 0 }[regola] || 0;
+}
+let sceltiSvincoli = null;
+function htmlSvincoli(me) {
+    sceltiSvincoli = new Set(me.svincoli.map(String));
+    const rip = st.riparazione || {};
+    return `<div class="hero-turno" style="background:linear-gradient(135deg,rgba(61,155,255,.22),rgba(61,155,255,.04));border-color:rgba(61,155,255,.4)"><h2 class="titolo" style="color:var(--C)">🔧 Asta di riparazione</h2><div style="margin-top:4px">Scegli chi svincolare${rip.maxSvincoli ? ` (max ${rip.maxSvincoli})` : ''}. Poi conferma.</div></div>
+        <div id="sv-lista"></div>
+        <div class="card" style="padding:14px;margin-top:12px;position:sticky;bottom:0">
+            <div style="display:flex;justify-content:space-between"><span>Rimborso totale</span><b class="num" id="sv-tot" style="font-size:22px;color:var(--accento)">0</b></div>
+            <div style="display:flex;justify-content:space-between" class="muto"><span>Crediti dopo gli svincoli</span><b class="num" id="sv-dopo"></b></div>
+            <button class="btn primario grande" style="width:100%;margin-top:10px" data-az="sv-conferma" id="sv-btn">Conferma svincoli</button>
+        </div>`;
+}
+function aggiornaSvincoli(me) {
+    const conf = me.svincoliConfermati;
+    $('#sv-lista').innerHTML = RUOLI.map(r => me.acquisti.filter(a => a.ruolo === r).map(a => {
+        const on = sceltiSvincoli.has(String(a.id));
+        return `<label class="riga" style="cursor:pointer;${on ? 'background:rgba(255,77,94,.08);' : ''}"><input type="checkbox" data-sv="${esc(a.id)}" ${on ? 'checked' : ''} ${conf ? 'disabled' : ''} style="width:22px;height:22px;accent-color:var(--errore)"><span class="ruolo ${a.ruolo}" style="min-width:26px;height:26px;font-size:14px">${a.ruolo}</span><span class="n"><div>${esc(a.nome)}${a.fuoriLista ? ' ✈️' : ''}</div><div class="muto" style="font-size:12px">${esc(a.squadra)} · pagato ${a.costo}${a.fuoriLista ? ' · fuori lista' : ''}</div></span><b class="num" style="color:${on ? 'var(--accento)' : 'var(--muto)'}">+${rimborsoStimato(a)}</b></label>`;
+    }).join('')).join('') || '<div class="vuoto">La tua rosa è vuota.</div>';
+    const tot = me.acquisti.filter(a => sceltiSvincoli.has(String(a.id))).reduce((s, a) => s + rimborsoStimato(a), 0);
+    $('#sv-tot').textContent = '+' + tot; $('#sv-dopo').textContent = me.crediti + tot;
+    const btn = $('#sv-btn');
+    btn.textContent = conf ? '✓ Confermato — tocca per modificare' : `Conferma ${sceltiSvincoli.size} svincol${sceltiSvincoli.size === 1 ? 'o' : 'i'}`;
+    btn.className = 'btn grande ' + (conf ? 'verde' : 'primario'); btn.style.width = '100%';
+}
+$('#tab-asta').addEventListener('change', e => {
+    const c = e.target.closest('[data-sv]'); if (!c) return;
+    const max = st.riparazione && st.riparazione.maxSvincoli;
+    if (c.checked && max && sceltiSvincoli.size >= max) { c.checked = false; return toast(`Massimo ${max} svincoli`, 'errore'); }
+    c.checked ? sceltiSvincoli.add(c.dataset.sv) : sceltiSvincoli.delete(c.dataset.sv);
+    A('svincoli', { ids: [...sceltiSvincoli] });
+    aggiornaSvincoli(io_sq());
+});
+
+// ---------- click globali ----------
+document.addEventListener('click', async e => {
+    const st_ = e.target.closest('[data-stella]');
+    if (st_) { e.stopPropagation(); togglePreferito(st_.dataset.stella); st_.classList.toggle('on', preferiti[st_.dataset.stella] != null); return; }
+    const gc = e.target.closest('.gcard[data-g]');
+    if (gc && $('#tab-asta').contains(gc) && st.fase === 'chiamata') { const g = mappa.get(gc.dataset.g); if (g) apriFoglioChiamata(g); return; }
+    const r = e.target.closest('[data-ruolo]');
+    if (r) { filtri.ruolo = r.dataset.ruolo; filtri.limite = 60; disegnaRuoli(io_sq()); aggiornaLista(); return; }
+    const ril = e.target.closest('[data-ril]');
+    if (ril && st.asta) { A('rilancio', st.asta.offerta + +ril.dataset.ril); return; }
+    const b = e.target.closest('[data-az]'); if (!b) return;
+    const me = io_sq();
+    switch (b.dataset.az) {
+        case 'altri': filtri.limite += 60; aggiornaLista(); break;
+        case 'libero': { const v = parseInt($('#m-libero').value, 10); if (!v) return toast('Scrivi una cifra', 'errore'); const r = await A('rilancio', v); if (r.ok) $('#m-libero').value = ''; break; }
+        case 'lascio': if (confirm('Sicuro di lasciare? Non potrai più rientrare in questa asta.')) A('lascio'); break;
+        case 'busta': { const v = parseInt($('#m-busta-val').value, 10); if (!v) return toast('Scrivi la tua offerta', 'errore'); const r = await A('busta', v); if (r.ok) { prec.buste = prec.buste || {}; prec.buste[st.asta.giocatore.Id] = v; toast('✉️ Busta consegnata: ' + v, 'ok'); aggiornaAsta(io_sq()); } break; }
+        case 'busta-passo': { const r = await A('busta', 0); if (r.ok) { prec.buste = prec.buste || {}; prec.buste[st.asta.giocatore.Id] = 0; aggiornaAsta(io_sq()); } break; }
+        case 'notifiche': attivaNotifiche(); break;
+        case 'prova-notifica': A('push_prova').then(r => { if (r.ok) toast('Notifica inviata: blocca il telefono per vederla meglio', 'ok'); }); break;
+        case 'personalizza': apriPersonalizza(); break;
+        case 'pagella-mia': { const p = calcolaPagella(st, mappa); const s = p.squadre.find(x => x.nome === io_.nome); if (s) condividiCanvas(disegnaPagellaSquadra(st, s), 'Pagella_' + s.nome.replace(/\W+/g, '_') + '.png', 'La mia pagella'); break; }
+        case 'pagella-lega': { const p = calcolaPagella(st, mappa); condividiCanvas(disegnaPagellaLega(st, p), 'Pagella_' + st.config.nomeLega.replace(/\W+/g, '_') + '.png', 'Pagella della lega'); break; }
+        case 'scambio-nuovo': apriScambio(b.dataset.sq); break;
+        case 'scambio-si': case 'scambio-no': { const r = await A('scambio_rispondi', { id: +b.dataset.id, accetta: b.dataset.az === 'scambio-si' }); if (r.ok) toast(b.dataset.az === 'scambio-si' ? 'Scambio accettato' : 'Scambio rifiutato', 'ok'); break; }
+        case 'scambio-annulla': A('scambio_annulla', { id: +b.dataset.id }); break;
+        case 'passa': if (confirm('Passi il turno senza chiamare nessuno?')) A('passa_chiamata'); break;
+        case 'ritirati': if (me.ritirato || confirm('Hai finito gli acquisti? Non chiamerai più e non parteciperai alle aste (puoi rientrare dopo).')) A('ritirati', !me.ritirato); break;
+        case 'sv-conferma': if (me.svincoliConfermati) A('svincoli', { riapri: true }); else if (confirm(`Confermi ${sceltiSvincoli.size} svincoli?`)) A('svincoli', { ids: [...sceltiSvincoli], conferma: true }); break;
+        case 'lavagna': apriLavagna(); break;
+        case 'installa': installa(); break;
+        case 'esci': if (confirm('Uscire da questa squadra su questo telefono?\nPer rientrare ti servirà il codice ' + io_.codice)) { socket.emit('logout'); io_ = {}; salvaSessione(); location.reload(); } break;
+        case 'audio': audioAttivo = !audioAttivo; localStorage.setItem('audio', audioAttivo ? '1' : '0'); renderTab(); break;
+    }
+});
+$('#tab-asta').addEventListener('click', e => { if (e.target.id === 'f-pref') { filtri.soloPreferiti = !filtri.soloPreferiti; e.target.classList.toggle('oro', filtri.soloPreferiti); aggiornaLista(); } });
+$('#tab-asta').addEventListener('keydown', e => { if (e.target.id === 'm-libero' && e.key === 'Enter') $('[data-az="libero"]').click(); if (e.target.id === 'm-busta-val' && e.key === 'Enter') $('[data-az="busta"]').click(); });
+audioAttivo = localStorage.getItem('audio') !== '0';
+
+function togglePreferito(id) {
+    if (preferiti[id] != null) delete preferiti[id]; else preferiti[id] = 0;
+    salvaPref(); if (tabAttiva === 'lista') renderLista();
+}
+
+// ---------- ROSA ----------
+function renderRosa(me) {
+    $('#tab-rosa').innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div class="card" style="padding:12px"><div class="muto" style="font-size:12px">SPESI</div><div class="num" style="font-size:28px;font-weight:800">${me.spesi}</div></div>
+            <div class="card" style="padding:12px"><div class="muto" style="font-size:12px">GIOCATORI</div><div class="num" style="font-size:28px;font-weight:800">${me.acquisti.length}<span class="muto" style="font-size:16px">/${RUOLI.reduce((s, r) => s + st.config.limiti[r], 0)}</span></div></div>
+        </div>
+        ${RUOLI.map(r => {
+        const l = me.acquisti.filter(a => a.ruolo === r);
+        return `<div class="sez"><b class="col-${r}">${NOMI_RUOLI[r]}</b><span class="muto">${l.length}/${st.config.limiti[r]} · ${l.reduce((s, a) => s + a.costo, 0)} CR</span></div>` +
+            (l.map(a => `<div class="riga"><span class="ruolo ${r}" style="min-width:26px;height:26px;font-size:14px">${r}</span><span class="n"><div>${esc(a.nome)}${a.fuoriLista ? ' ✈️' : ''}</div><div class="muto" style="font-size:12px">${esc(a.squadra)}${a.nota ? ' · ' + esc(a.nota) : ''}</div></span><b class="num" style="font-size:18px">${a.costo}</b></div>`).join('') || '<div class="vuoto">Nessuno ancora</div>');
+    }).join('')}
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px">
+            <button class="btn" data-az="lavagna">🧩 Lavagna tattica</button>
+            <button class="btn" data-az="personalizza">🎨 Stemma e colore</button>
+        </div>
+        <button class="btn oro" style="width:100%;margin-top:8px" data-az="pagella-mia">📸 La mia pagella (da condividere)</button>
+        ${cartaNotifiche()}
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+            <button class="btn" data-az="audio">${audioAttivo ? '🔊 Suoni attivi' : '🔇 Suoni spenti'}</button>
+            <button class="btn" data-az="esci">🚪 Esci</button>
+        </div>
+        <div class="card" style="padding:12px;margin-top:10px;text-align:center"><span class="muto" style="font-size:12px">Codice segreto per rientrare:</span> <b class="num" style="color:var(--oro);font-size:20px;letter-spacing:.2em">${esc(io_.codice || '')}</b></div>
+        ${pulsanteInstalla()}`;
+}
+
+// ---------- LEGA ----------
+function renderLega() {
+    const aperti = new Set($$('#tab-lega details[open]').map(d => d.dataset.n));
+    const me = io_sq();
+    const desc = x => `<b>${esc(x.da)}</b> dà ${esc((x.nomiDai || []).join(', ') || 'nessuno')}${x.crediti > 0 ? ` + <b>${x.crediti} CR</b>` : ''}<br><b>${esc(x.a)}</b> dà ${esc((x.nomiRicevi || []).join(', ') || 'nessuno')}${x.crediti < 0 ? ` + <b>${-x.crediti} CR</b>` : ''}`;
+    const sc = (st.scambi || []).filter(x => (x.da === me.nomeSquadra || x.a === me.nomeSquadra) && (['proposto', 'attesa_master'].includes(x.stato) || Date.now() - (x.chiusoIl || x.quando) < 3600e3)).reverse();
+    const etich = { proposto: 'in attesa di risposta', attesa_master: '⏳ attende il Master', fatto: '✅ fatto', rifiutato: '🙅 rifiutato', annullato: 'annullato' };
+    const albo = st.albo || {};
+    $('#tab-lega').innerHTML = (sc.length ? `<div class="sez" style="margin-top:0"><b>🔄 I tuoi scambi</b></div>` + sc.map(x => `<div class="scambio-card ${x.a === me.nomeSquadra && x.stato === 'proposto' ? 'per-me' : ''}">${desc(x)}<div class="muto" style="font-size:12px;margin-top:4px">${etich[x.stato]}</div>
+        ${x.a === me.nomeSquadra && x.stato === 'proposto' ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn pericolo" data-az="scambio-no" data-id="${x.id}">Rifiuta</button><button class="btn verde" data-az="scambio-si" data-id="${x.id}">Accetta</button></div>` : ''}
+        ${x.da === me.nomeSquadra && ['proposto', 'attesa_master'].includes(x.stato) ? `<button class="btn piccolo" data-az="scambio-annulla" data-id="${x.id}" style="margin-top:8px">Ritira proposta</button>` : ''}</div>`).join('') : '') +
+    `<div class="sez" ${sc.length ? '' : 'style="margin-top:0"'}><b>🏆 Squadre</b><span class="muto">tocca per vedere la rosa</span></div>` + st.squadre.map(s => `<details class="sq" data-n="${esc(s.nomeSquadra)}" ${aperti.has(s.nomeSquadra) ? 'open' : ''}>
+        <summary><span class="pallino ${s.online ? 'on' : ''}"></span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(nomeConStemma(s.nomeSquadra))}${s.bot && !s.stemma ? ' 🤖' : ''}${s.nomeSquadra === io_.nome ? ' <span class="muto">(tu)</span>' : ''}</span><span class="num" style="color:var(--accento);font-size:20px">${s.crediti}</span></summary>
+        <div class="muto" style="font-size:12.5px;padding:10px 0 4px">Max puntata <b style="color:var(--testo)">${s.maxPuntata}</b> · ${RUOLI.map(r => `${r} ${s.slot[r]}/${st.config.limiti[r]}`).join(' · ')}</div>
+        ${RUOLI.map(r => s.acquisti.filter(a => a.ruolo === r).map(a => `<div class="riga" style="padding:7px 0"><span class="ruolo ${r}" style="min-width:22px;height:22px;font-size:12px">${r}</span><span class="n">${esc(a.nome)} <span class="muto" style="font-size:12px">${esc(a.squadra)}</span></span><b class="num">${a.costo}</b></div>`).join('')).join('') || '<div class="vuoto">Nessun acquisto</div>'}
+        ${st.config.scambiAttivi && s.nomeSquadra !== io_.nome && !['setup', 'svincoli'].includes(st.fase) ? `<button class="btn piccolo" data-az="scambio-nuovo" data-sq="${esc(s.nomeSquadra)}" style="margin:6px 0">🔄 Proponi scambio</button>` : ''}
+        <div style="height:8px"></div></details>`).join('') +
+    (Object.keys(albo).length || (st.archivio || []).length ? `<div class="sez"><b>📚 Albo d'oro</b></div>` + Object.entries(albo).sort().reverse().map(([sg, n]) => `<div class="riga"><b style="width:70px">${esc(sg)}</b><span class="n">🏆 ${esc(n)}</span></div>`).join('') +
+        (st.archivio || []).slice().reverse().slice(0, 5).map(v => `<div class="riga" style="font-size:13px"><span class="n"><div>${esc(v.stagione)} · ${v.modalita === 'riparazione' ? 'riparazione' : 'asta estiva'}</div><div class="muto" style="font-size:12px">più pagato: ${v.top[0] ? esc(v.top[0].nome) + ' (' + v.top[0].costo + ', ' + esc(v.top[0].squadra) + ')' : '—'}</div></span></div>`).join('') : '');
+}
+
+// ---------- LISTA PREFERITI ----------
+function renderLista() {
+    const p = presi();
+    const ids = Object.keys(preferiti);
+    $('#tab-lista').innerHTML = `<div class="sez" style="margin-top:0"><b>⭐ La mia lista</b><span class="muto">${ids.length} giocatori</span></div>
+        <p class="muto" style="font-size:13px;margin-top:0">Segna con ⭐ i giocatori che vuoi e scrivi quanto sei disposto a spendere. Te lo ricordo quando vanno all'asta. (Resta solo su questo telefono.)</p>
+        <input class="campo" id="lp-cerca" placeholder="🔎 Aggiungi: cerca un giocatore..." autocomplete="off">
+        <div class="lista-g" id="lp-ris" style="margin-top:8px"></div>
+        <div class="lista-g" style="margin-top:14px">${RUOLI.map(r => ids.map(id => mappa.get(id)).filter(g => g && g.Ruolo === r).map(g => {
+        const di = p.get(String(g.Id));
+        return `<div class="gcard" style="${di ? 'opacity:.45' : ''}"><span class="ruolo ${g.Ruolo}">${g.Ruolo}</span><div class="info"><div class="n">${esc(g.Nome)}</div><div class="s">${di ? `preso da ${esc(di)}` : `${esc(g.Squadra)} · quot. ${g.Quotazione} · stima ${stima(g).min}–${stima(g).max}`}</div></div>
+            <input class="campo num" type="number" inputmode="numeric" data-max="${esc(g.Id)}" value="${preferiti[g.Id] || ''}" placeholder="max" style="width:74px;padding:8px;text-align:center">
+            <button class="stella on" data-stella="${esc(g.Id)}">⭐</button></div>`;
+    }).join('')).join('') || '<div class="vuoto">Lista vuota.</div>'}</div>`;
+}
+$('#tab-lista').addEventListener('input', e => {
+    if (e.target.dataset.max) { preferiti[e.target.dataset.max] = parseInt(e.target.value, 10) || 0; salvaPref(); }
+    if (e.target.id === 'lp-cerca') {
+        const q = normalizza(e.target.value.trim()); const p = presi();
+        $('#lp-ris').innerHTML = q.length < 2 ? '' : listone.filter(g => !p.has(String(g.Id)) && (normalizza(g.Nome).includes(q) || normalizza(g.Squadra).includes(q))).slice(0, 12).map(g => cardGiocatore(g)).join('');
+    }
+});
+
+// ---------- CRONACA ----------
+function renderLog() {
+    $('#tab-log').innerHTML = st.log.map(l => `<div class="riga" style="align-items:flex-start;font-size:14px"><span class="muto num" style="font-size:12px;width:44px;flex:none">${esc(l.t.slice(0, 5))}</span><span>${esc(l.msg)}</span></div>`).join('') || '<div class="vuoto">Nessun evento.</div>';
+}
+
+// ---------- NOTIFICHE PUSH ----------
+const notificheSupportate = () => 'serviceWorker' in navigator && 'PushManager' in window && window.isSecureContext;
+function cartaNotifiche() {
+    const me = io_sq(); if (!me) return '';
+    if (!notificheSupportate()) {
+        const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        return `<div class="card" style="padding:12px;margin-top:10px;font-size:13px" class="muto">🔕 Notifiche non disponibili qui${!window.isSecureContext ? ' (servono la versione online in https)' : ios && !installata() ? ': su iPhone prima installa l\'app sulla schermata Home' : ''}.</div>`;
+    }
+    if (me.notifiche && Notification.permission === 'granted') return `<div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px"><div class="card" style="padding:12px;font-size:13.5px">🔔 Notifiche attive: ti avviso quando tocca a te anche a schermo spento.</div><button class="btn" data-az="prova-notifica">Prova</button></div>`;
+    return `<button class="btn primario" style="width:100%;margin-top:10px" data-az="notifiche">🔔 Attiva le notifiche (ti avviso quando tocca a te)</button>`;
+}
+async function attivaNotifiche() {
+    try {
+        if (!notificheSupportate()) return toast('Questo telefono/browser non supporta le notifiche qui', 'errore');
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') return toast('Permesso negato: puoi riattivarlo dalle impostazioni del browser', 'errore');
+        const reg = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
+        const { chiave } = await fetch('/api/vapid').then(r => r.json());
+        const raw = atob(chiave.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((chiave.length + 3) % 4));
+        const key = Uint8Array.from(raw, c => c.charCodeAt(0));
+        let sub = await reg.pushManager.getSubscription();
+        if (sub && sub.options && sub.options.applicationServerKey) {
+            const vecchia = new Uint8Array(sub.options.applicationServerKey);
+            if (vecchia.length !== key.length || vecchia.some((v, i) => v !== key[i])) { await sub.unsubscribe(); sub = null; }
+        }
+        if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+        const r = await A('push_iscrivi', sub.toJSON());
+        if (r.ok) { toast('🔔 Notifiche attive!', 'ok'); renderTab(); prec.chiave = null; render(); }
+    } catch (e) { toast('Non sono riuscito ad attivare le notifiche: ' + e.message, 'errore'); }
+}
+
+// ---------- REAZIONI ----------
+$('#reaz-btn').onclick = () => {
+    if ($('#reaz-barra')) { $('#reaz-barra').remove(); return; }
+    const b = document.createElement('div'); b.id = 'reaz-barra';
+    b.innerHTML = EMOJI_REAZIONI.map(e => `<button data-reaz="${e}">${e}</button>`).join('');
+    document.body.appendChild(b);
+    b.addEventListener('click', e => { const x = e.target.closest('[data-reaz]'); if (!x) return; socket.emit('reazione', x.dataset.reaz); emojiVolante(x.dataset.reaz, null, document.body, 46); if (navigator.vibrate) navigator.vibrate(15); });
+    setTimeout(() => document.addEventListener('click', function chiudi(e) { if (!e.target.closest('#reaz-barra, #reaz-btn')) { b.remove(); document.removeEventListener('click', chiudi); } }), 0);
+};
+
+// ---------- STEMMA E COLORE ----------
+function apriPersonalizza() {
+    const me = io_sq();
+    let stemma = me.stemma || '', colore = me.colore || '';
+    const f = foglio(`<h2 class="titolo" style="margin:0 0 10px">🎨 Stemma e colore</h2>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><div id="pz-anteprima" class="mio-avatar" style="width:64px;height:64px;font-size:30px;border-radius:18px"></div><b>${esc(me.nomeSquadra)}</b></div>
+        <div class="etichetta muto" style="font-size:12px;margin:8px 0 6px">STEMMA</div>
+        <div class="scelta-stemma"><button data-st="" style="font-size:14px">ABC</button>${STEMMI.map(e => `<button data-st="${e}">${e}</button>`).join('')}</div>
+        <div class="etichetta muto" style="font-size:12px;margin:14px 0 6px">COLORE</div>
+        <div class="scelta-colore">${PALETTE.map(c => `<button data-col="${c}" style="background:${c}"></button>`).join('')}</div>
+        <button class="btn primario grande" style="width:100%;margin-top:16px" id="pz-ok">Salva</button>`);
+    const agg = () => {
+        const a = $('#pz-anteprima', f); a.textContent = stemma || iniziali(me.nomeSquadra); a.style.background = colore || coloreSquadra(me.nomeSquadra);
+        $$('[data-st]', f).forEach(b => b.classList.toggle('sel', b.dataset.st === stemma));
+        $$('[data-col]', f).forEach(b => b.classList.toggle('sel', b.dataset.col === colore));
+    };
+    agg();
+    f.addEventListener('click', e => { const a = e.target.closest('[data-st]'), c = e.target.closest('[data-col]'); if (a) stemma = a.dataset.st; if (c) colore = c.dataset.col; if (a || c) agg(); });
+    $('#pz-ok', f).onclick = async () => { const r = await A('personalizza', { stemma, colore }); if (r.ok) { chiudiFoglio(); toast('Fatto! Ora tutti vedono il tuo stemma', 'ok'); } };
+}
+
+// ---------- PROPONI SCAMBIO ----------
+function apriScambio(altra) {
+    const me = io_sq(), lui = st.squadre.find(s => s.nomeSquadra === altra); if (!lui) return;
+    const lista = (sq, chiave) => RUOLI.map(r => sq.acquisti.filter(a => a.ruolo === r).map(a => `<label class="riga" style="padding:7px 2px"><input type="checkbox" data-${chiave}="${esc(a.id)}" style="width:20px;height:20px;accent-color:var(--accento)"><span class="ruolo ${r}" style="min-width:22px;height:22px;font-size:12px">${r}</span><span class="n">${esc(a.nome)} <span class="muto" style="font-size:12px">${esc(a.squadra)} · ${a.costo}</span></span></label>`).join('')).join('') || '<div class="vuoto">Nessun giocatore</div>';
+    const f = foglio(`<h2 class="titolo" style="margin:0 0 4px">🔄 Scambio con ${esc(altra)}</h2>
+        <p class="muto" style="margin:0 0 10px;font-size:13px">Scegli chi dai e chi vuoi. Lo scambio diventa effettivo quando ${esc(altra)} accetta${st.config.scambiApprovazione ? ' e il Master approva' : ''}.</p>
+        <div class="sez" style="margin-top:4px"><b>Tu dai</b></div>${lista(me, 'dai')}
+        <div class="sez"><b>Tu ricevi</b></div>${lista(lui, 'ricevi')}
+        <div class="sez"><b>Crediti</b></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><select class="campo" id="sc-verso"><option value="1">Li do io</option><option value="-1">Li ricevo io</option></select><input class="campo num" id="sc-cr" type="number" inputmode="numeric" min="0" placeholder="0" value="0"></div>
+        <button class="btn primario grande" style="width:100%;margin-top:14px" id="sc-ok">Proponi scambio</button>`);
+    $('#sc-ok', f).onclick = async () => {
+        const dai = $$('[data-dai]:checked', f).map(i => i.dataset.dai), ricevi = $$('[data-ricevi]:checked', f).map(i => i.dataset.ricevi);
+        const crediti = (parseInt($('#sc-cr', f).value, 10) || 0) * +$('#sc-verso', f).value;
+        const r = await A('scambio_proponi', { a: altra, dai, ricevi, crediti });
+        if (r.ok) { chiudiFoglio(); toast('Proposta inviata a ' + altra, 'ok'); }
+    };
+}
+
+// ---------- FOGLIO (bottom sheet) ----------
+function foglio(html) {
+    chiudiFoglio();
+    const s = document.createElement('div'); s.className = 'foglio-sfondo'; s.onclick = chiudiFoglio;
+    const f = document.createElement('div'); f.className = 'foglio'; f.innerHTML = '<div class="maniglia"></div>' + html;
+    document.body.append(s, f);
+    return f;
+}
+function chiudiFoglio() { $$('.foglio, .foglio-sfondo').forEach(e => e.remove()); }
+
+// ---------- FLASH / BANNER ----------
+function gestisciFlash(me) {
+    const f = st.flash;
+    if (!f || f.id === prec.flash) return;
+    const primo = prec.flash === null; prec.flash = f.id;
+    if (primo) return;
+    if (f.tipo === 'aggiudicato' || f.tipo === 'terzo') {
+        const mio = f.squadra === me.nomeSquadra;
+        banner((mio ? '🎉 ' : '🔨 ') + f.msg, mio);
+        if (mio) { coriandoli(); suoni.aggiudicato(); if (navigator.vibrate) navigator.vibrate([60, 40, 60, 40, 200]); }
+        else suoni.rilancio();
+    } else if (f.tipo === 'fase') { intermezzo(f.msg, f.ruolo ? COLORI_RUOLI[f.ruolo] : null, 30); suoni.fase(); }
+    else if (f.tipo === 'fine') { intermezzo('Asta finita!', 'var(--offerta)', 34); coriandoli(); }
+    else if (f.tipo === 'scambio') { banner('🔄 Scambio: ' + f.msg, f.da === me.nomeSquadra || f.a === me.nomeSquadra); suoni.fase(); }
+}
+function banner(testo, mio) {
+    $('#banner') && $('#banner').remove();
+    const b = document.createElement('div'); b.id = 'banner'; if (mio) b.className = 'mio';
+    b.textContent = testo; document.body.appendChild(b);
+    setTimeout(() => b.remove(), 3800);
+}
+
+// ---------- TERZO PORTIERE ----------
+let terzoMostrato = null;
+function gestisciTerzoPortiere(me) {
+    if (!me.propostaTerzoP || terzoMostrato === me.propostaTerzoP) return;
+    terzoMostrato = me.propostaTerzoP;
+    const g = mappa.get(String(me.propostaTerzoP)); if (!g) return;
+    const f = foglio(`<div style="text-align:center"><div style="font-size:54px">🧤</div><h2 class="titolo" style="margin:6px 0">Sblocco terzo portiere!</h2>
+        <p class="muto">Hai 2 portieri del <b style="color:var(--testo)">${esc(g.Squadra)}</b>. Vuoi anche <b style="color:var(--testo)">${esc(g.Nome)}</b> a <b style="color:var(--accento)">0 crediti</b>?</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px"><button class="btn" id="t-no">No grazie</button><button class="btn primario" id="t-si">Sì, lo prendo</button></div></div>`);
+    $('#t-si', f).onclick = () => { A('terzo_portiere', true); chiudiFoglio(); };
+    $('#t-no', f).onclick = () => { A('terzo_portiere', false); chiudiFoglio(); };
+}
+
+// ---------- TIMER ----------
+let ultimoSec = null;
+(function ciclo() {
+    if (st && st.fase === 'asta' && st.asta) {
+        const sec = aggiornaAnello($('#m-anello .anello'), st.asta, st.config.timer, st.inPausa);
+        if (sec !== ultimoSec && st.asta.turnoDi === io_.nome && sec <= 5 && sec > 0 && !st.inPausa) { suoni.tick(); if (navigator.vibrate) navigator.vibrate(40); }
+        ultimoSec = sec;
+    }
+    requestAnimationFrame(ciclo);
+})();
+
+// ---------- SCHERMO SEMPRE ACCESO durante l'asta ----------
+let wakeLock = null;
+async function gestisciWakeLock() {
+    const serve = st && ['chiamata', 'asta', 'svincoli'].includes(st.fase) && document.visibilityState === 'visible';
+    try {
+        if (serve && !wakeLock && 'wakeLock' in navigator) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => wakeLock = null); }
+        else if (!serve && wakeLock) { wakeLock.release(); wakeLock = null; }
+    } catch (e) { }
+}
+document.addEventListener('visibilitychange', gestisciWakeLock);
+
+// ---------- LAVAGNA TATTICA ----------
+function apriLavagna() {
+    const me = io_sq();
+    let pos = {}; try { pos = JSON.parse(localStorage.getItem('lavagna_' + me.nomeSquadra) || '{}'); } catch (e) { }
+    const f = foglio(`<h2 class="titolo" style="margin:0 0 10px">🧩 Lavagna tattica</h2>
+        <div id="campo"><div class="linea" style="left:-2px;right:-2px;top:50%;height:0"></div><div class="linea" style="left:50%;top:50%;width:26%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%)"></div>
+        <div class="linea" style="left:22%;right:22%;bottom:-2px;height:16%"></div><div class="linea" style="left:22%;right:22%;top:-2px;height:16%"></div></div>
+        <div class="muto" style="font-size:12.5px;margin-top:8px">Trascina i giocatori dalla panchina al campo. Riportali giù per toglierli.</div>
+        <div id="panchina"></div>
+        <button class="btn" style="width:100%;margin-top:10px" onclick="chiudiFoglio()">Chiudi</button>`);
+    const campo = $('#campo', f), panca = $('#panchina', f);
+    me.acquisti.forEach(a => {
+        const c = document.createElement('div'); c.className = 'chip-g ' + a.ruolo; c.textContent = a.nome; c.dataset.id = a.id;
+        if (pos[a.id]) { c.style.left = pos[a.id].x + '%'; c.style.top = pos[a.id].y + '%'; campo.appendChild(c); } else panca.appendChild(c);
+    });
+    let drag = null;
+    f.addEventListener('pointerdown', e => {
+        const c = e.target.closest('.chip-g'); if (!c) return;
+        drag = c; c.setPointerCapture(e.pointerId);
+        if (c.parentElement !== campo) campo.appendChild(c);
+        muovi(e);
+    });
+    f.addEventListener('pointermove', e => { if (drag) { e.preventDefault(); muovi(e); } });
+    f.addEventListener('pointerup', e => {
+        if (!drag) return;
+        const r = campo.getBoundingClientRect();
+        if (e.clientY > r.bottom + 10) { drag.style.left = drag.style.top = ''; panca.appendChild(drag); delete pos[drag.dataset.id]; }
+        else pos[drag.dataset.id] = { x: parseFloat(drag.style.left), y: parseFloat(drag.style.top) };
+        localStorage.setItem('lavagna_' + me.nomeSquadra, JSON.stringify(pos)); drag = null;
+    });
+    function muovi(e) {
+        const r = campo.getBoundingClientRect();
+        drag.style.left = Math.max(4, Math.min(96, (e.clientX - r.left) / r.width * 100)) + '%';
+        drag.style.top = Math.max(3, Math.min(97, (e.clientY - r.top) / r.height * 100)) + '%';
+    }
+}
+
+// ---------- INSTALLAZIONE COME APP (PWA) ----------
+let promptInstalla = null;
+const installata = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInstalla = e; });
+function pulsanteInstalla() { return installata() ? '' : `<button class="btn fantasma" data-az="installa" style="width:100%;margin-top:10px">📲 Installa come app</button>`; }
+$('#l-installa').onclick = installa;
+if (installata()) $('#l-installa').remove();
+async function installa() {
+    if (promptInstalla) { promptInstalla.prompt(); await promptInstalla.userChoice; promptInstalla = null; return; }
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    foglio(`<h2 class="titolo" style="margin:0 0 10px">📲 Installa l'app</h2>
+        ${ios ? `<p>Su <b>iPhone</b> (Safari):</p><ol style="line-height:1.7"><li>Tocca il pulsante <b>Condividi</b> ⬆️ in basso</li><li>Scorri e scegli <b>"Aggiungi alla schermata Home"</b></li><li>Conferma con <b>Aggiungi</b></li></ol>`
+            : `<p>Su <b>Android</b> (Chrome):</p><ol style="line-height:1.7"><li>Tocca il menu <b>⋮</b> in alto a destra</li><li>Scegli <b>"Installa app"</b> o <b>"Aggiungi a schermata Home"</b></li></ol>`}
+        <p class="muto" style="font-size:13px">Troverai l'icona dell'asta tra le tue app e si aprirà a tutto schermo.</p>
+        <button class="btn primario" style="width:100%" onclick="chiudiFoglio()">Ok</button>`);
+}
+if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('/sw.js').catch(() => { });
+</script>
+</body>
+</html>

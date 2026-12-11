@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: asta-fantaschifido
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: PIN_MASTER
+        sync: false
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
+      - key: TZ
+        value: Europe/Rome

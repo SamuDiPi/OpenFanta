@@ -1,0 +1,5 @@
+node_modules/
+dati/
+_vecchia_versione/
+*.zip
+*.tgz

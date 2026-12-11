@@ -1,0 +1,135 @@
+=====================================================
+   ASTA FANTASCHIFIDO 3.0 — ISTRUZIONI
+=====================================================
+
+AVVIO VELOCE (sul tuo PC)
+-------------------------
+1. Doppio clic su  AVVIA_ASTA.bat   (serve Node.js 18 o più recente: https://nodejs.org)
+2. Si apre il tabellone:  http://localhost:3000/tabellone.html
+3. Gli altri inquadrano il QR sul tabellone (stessa Wi-Fi del PC).
+Se avevi già usato la versione 2, l'asta salvata viene importata da sola.
+
+
+PROVA GENERALE (fatela prima della serata!)
+-------------------------------------------
+[ ] Tabellone > "🤖 Aggiungi bot" un paio di volte, poi "Inizia asta": i bot chiamano e
+    rilanciano da soli, così vedi tutto il giro anche da solo.
+[ ] 2-3 amici entrano dal telefono (QR), anche con iPhone E Android.
+[ ] Su ogni telefono: "Installa come app" e "🔔 Attiva le notifiche" (solo versione online),
+    poi "Prova": deve arrivare la notifica anche a schermo bloccato.
+[ ] Fate una chiamata, qualche rilancio, una "Pausa birra", un "↩ Annulla".
+[ ] Provate il tipo d'asta che userete (⚙️: a turni / rilancio libero / busta chiusa).
+[ ] Chiudi la finestra nera del server e riaprila: deve ritrovare tutto.
+[ ] Strumenti > "💣 Nuova asta" per ripartire puliti (tieni le squadre se vuoi).
+
+
+TIPI D'ASTA (⚙️ Regole)
+-----------------------
+- A turni: si rilancia uno alla volta, ognuno ha N secondi. Se chi deve rilanciare è
+  offline il tempo si accorcia (di default 15 s), così l'asta non si blocca.
+- Rilancio libero: chiunque rilancia quando vuole; vince chi fa l'ultima offerta prima
+  che scada il timer (riparte a ogni rilancio).
+- Busta chiusa: dopo la chiamata ognuno manda un'offerta segreta; poi le buste si aprono
+  sul tabellone. Vince la più alta, a parità vince chi viene prima dopo il chiamante.
+- Chiamata libera: si chiama qualsiasi ruolo, senza fare prima tutti i portieri ecc.
+
+
+REGOLE DELLA LEGA (⚙️)
+----------------------
+- Base d'asta = quotazione, terzo portiere a 0, conferma automatica.
+- Max giocatori della stessa squadra di Serie A.
+- Tetto di crediti per reparto (es. max 60 sui portieri).
+- Ruoli Mantra: vengono mostrati e si possono cercare (es. scrivi "Dc"); i limiti di rosa
+  restano su P/D/C/A.
+- Budget: nessuno può spendere tanto da non riuscire a completare la rosa.
+
+
+DURANTE LA SERATA
+-----------------
+- Barra spaziatrice = pausa · Invio = conferma.
+- 🗣️ in alto: voce del banditore ("Aggiudicato a ... per ...").
+- Telefono scarico? Il Master può chiamare, rilanciare o lasciare AL POSTO di una squadra
+  (pulsanti "Chiama al posto di..." e riga "Al posto di:" sotto il giocatore).
+- 😀 sul telefono: reazioni che volano sul tabellone.
+- 🎨 sul telefono (scheda Rosa): stemma e colore della squadra.
+- 📺 Strumenti > "Schermo per proiettore": versione del tabellone senza comandi da mettere
+  sul proiettore, mentre tu gestisci da PC o tablet (co-Master con il PIN).
+
+
+SCAMBI
+------
+Dal telefono, scheda Lega > apri una squadra > "🔄 Proponi scambio": giocatori e crediti.
+L'altra squadra accetta o rifiuta. In ⚙️ puoi chiedere che ogni scambio passi da te.
+
+
+ASTA DI RIPARAZIONE (gennaio)
+-----------------------------
+1. Se il server non ha le rose estive: Strumenti > Importa backup JSON.
+2. Carica il listone aggiornato: chi ha lasciato la Serie A compare con ✈️.
+3. Strumenti > "Avvia asta di riparazione": rimborsi, crediti extra, max svincoli.
+4. Ogni squadra sceglie dal telefono chi svincolare e conferma.
+5. "Chiudi svincoli e inizia": chiamata di qualsiasi ruolo, "Passo" e "Ho finito".
+
+
+PAGELLA E STORICO
+-----------------
+- 📸 Pagella: a fine asta ogni squadra prende un voto (valore stimato FVM rispetto a quanto
+  ha speso, titolarità), con affare e pacco. Immagine pronta da mandare su WhatsApp.
+- 📚 Storico: ogni asta conclusa viene archiviata. Albo d'oro (scegli tu il campione di
+  ogni stagione), chi ha speso di più, i 10 acquisti più cari di sempre.
+
+
+PIÙ LEGHE
+---------
+La pagina iniziale (http://indirizzo/ ) permette di creare altre leghe: ognuna ha un codice
+di 5 lettere (da dare agli amici) e un suo PIN Master. Sul tuo PC la lega "principale" è
+quella di sempre e non serve nessun codice.
+
+
+METTERLA ONLINE GRATIS (Render + Upstash)
+-----------------------------------------
+1. Database gratuito: crea un account su upstash.com > Create Database (Redis) > copia
+   "UPSTASH_REDIS_REST_URL" e "UPSTASH_REDIS_REST_TOKEN".
+   (Senza database funziona lo stesso, ma quando Render addormenta il server perde i dati
+   e devi ripristinarli dal tabellone: con Upstash invece non si perde niente.)
+2. Carica questa cartella su GitHub (node_modules e dati restano fuori, c'è .gitignore).
+3. render.com > New > Blueprint > scegli il repository. Ti chiede:
+   PIN_MASTER (il PIN che vuoi), UPSTASH_REDIS_REST_URL e UPSTASH_REDIS_REST_TOKEN.
+4. Avrai un indirizzo tipo https://asta-fantaschifido.onrender.com
+Note: il piano gratuito si addormenta dopo 15 minuti senza nessuno collegato e ci mette
+circa un minuto a ripartire: apri il tabellone qualche minuto prima di iniziare.
+Le notifiche sul telefono funzionano solo nella versione online (serve https); su iPhone
+bisogna prima installare l'app sulla schermata Home.
+
+
+SALVATAGGI
+----------
+- Sul PC: cartella dati\ (una per lega in dati\leghe) + backup ad ogni acquisto in dati\backup.
+- Online con Upstash: nel database.
+- In più il tabellone del Master tiene sempre una copia: se trova il server vuoto propone
+  "Ripristinarla adesso?".
+- A fine serata scarica comunque il backup JSON (Strumenti).
+
+
+EXPORT
+------
+Excel (riepilogo, rose, un foglio per squadra, cronologia, scambi), Stampa/PDF, CSV per
+Leghe Fantacalcio (formato squadra,id,costo con $,$,$ tra le squadre: verificalo prima),
+backup JSON, pagella in immagine.
+
+
+GIOCARE DA FUORI CASA SENZA METTERLA ONLINE (ngrok)
+---------------------------------------------------
+ngrok http 3000  > copia l'indirizzo https > sul tabellone "📱 Collega" > incolla > "Usa".
+
+
+FILE
+----
+server.js            avvio, pagine e leghe
+lib\lega.js          tutte le regole dell'asta
+lib\archivio.js      salvataggi (file o Upstash)
+lib\webpush.js       notifiche push
+lib\xlsx.js, qr.js   Excel e QR code senza internet
+public\              tabellone, app smartphone, pagina leghe, grafica
+dati\                salvataggi automatici (NON cancellare durante l'asta)
+_vecchia_versione\   la prima versione dell'app

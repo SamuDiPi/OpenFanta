@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060a13">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icone/apple-touch-icon.png">
+<link rel="icon" href="/icone/icona-192.png">
+<title>Asta Fanta — Leghe</title>
+<link rel="stylesheet" href="/comune.css">
+<style>
+    body { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+    .box { width: min(460px, 100%); }
+    .logo { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 32px; background: linear-gradient(135deg, var(--accento), #6ee7b7); margin-bottom: 16px; }
+    .card { padding: 22px; margin-top: 14px; }
+    h1 { font-size: 40px; margin: 0; line-height: 1; }
+    .recenti a { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--linea); color: var(--testo); text-decoration: none; }
+    .codice { font-family: var(--font-titoli); font-size: 44px; letter-spacing: .25em; color: var(--accento); text-align: center; margin: 8px 0; }
+</style>
+</head>
+<body>
+<div class="box">
+    <div class="logo">🔨</div>
+    <h1 class="titolo">Asta Fanta</h1>
+    <p class="muto" style="margin:8px 0 0">L'asta del fantacalcio dal vivo, dal telefono.</p>
+
+    <div class="card">
+        <b class="titolo">📱 Entra in una lega</b>
+        <p class="muto" style="font-size:13.5px;margin:6px 0 12px">Scrivi il codice che ti ha dato chi organizza (o inquadra il QR sul tabellone).</p>
+        <div style="display:flex;gap:8px"><input class="campo num" id="codice" placeholder="CODICE" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:.2em;font-size:20px;text-align:center"><button class="btn primario" id="entra">Entra</button></div>
+        <div class="recenti" id="recenti"></div>
+    </div>
+
+    <div class="card">
+        <b class="titolo">🖥️ Organizza una nuova lega</b>
+        <p class="muto" style="font-size:13.5px;margin:6px 0 12px">Crei la lega e diventi il Master: apri il tabellone su un PC o sul proiettore.</p>
+        <div style="display:flex;gap:8px"><input class="campo" id="nome" placeholder="Nome della lega" maxlength="24"><button class="btn" id="crea">Crea</button></div>
+        <div id="creata"></div>
+    </div>
+
+    <p class="muto" style="text-align:center;font-size:12.5px;margin-top:18px">Usi l'app sul tuo PC per una sola lega? Vai diretto al <a href="/tabellone.html" style="color:var(--accento)">tabellone</a>.</p>
+</div>
+<script src="/comune.js"></script>
+<script>
+const recenti = JSON.parse(localStorage.getItem('legheRecenti') || '[]');
+function ricorda(id, nome) {
+    const l = [{ id, nome }].concat(recenti.filter(x => x.id !== id)).slice(0, 6);
+    localStorage.setItem('legheRecenti', JSON.stringify(l));
+}
+$('#recenti').innerHTML = recenti.length ? '<div class="muto" style="font-size:12px;margin-top:14px">RECENTI</div>' + recenti.map(x => `<a href="/smartphone.html?lega=${encodeURIComponent(x.id)}"><span>${esc(x.nome || x.id)}</span><span class="num muto">${esc(x.id)}</span></a>`).join('') : '';
+async function entra() {
+    const id = $('#codice').value.trim().toUpperCase();
+    if (!id) return;
+    const r = await fetch('/api/lega/' + encodeURIComponent(id));
+    if (!r.ok) return toast('Nessuna lega con questo codice', 'errore');
+    const d = await r.json(); ricorda(d.id, d.nome);
+    location.href = '/smartphone.html?lega=' + encodeURIComponent(d.id);
+}
+$('#entra').onclick = entra;
+$('#codice').addEventListener('keydown', e => { if (e.key === 'Enter') entra(); });
+$('#crea').onclick = async () => {
+    const nome = $('#nome').value.trim(); if (!nome) return toast('Scrivi il nome della lega', 'errore');
+    const r = await fetch('/api/leghe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome }) });
+    const d = await r.json();
+    if (!r.ok) return toast(d.errore || 'Errore', 'errore');
+    localStorage.setItem('pinMaster_' + d.id, d.pin);
+    ricorda(d.id, d.nome);
+    $('#creata').innerHTML = `<div style="margin-top:16px;text-align:center"><div class="muto" style="font-size:12px">CODICE DELLA LEGA (da dare agli amici)</div><div class="codice">${esc(d.id)}</div>
+        <div class="muto" style="font-size:13px">PIN Master: <b style="color:var(--testo)">${esc(d.pin)}</b> — segnatelo, serve per aprire il tabellone da un altro dispositivo.</div>
+        <a class="btn primario grande" style="width:100%;margin-top:14px;text-decoration:none" href="/tabellone.html?lega=${encodeURIComponent(d.id)}">🖥️ Apri il tabellone</a></div>`;
+};
+const p = new URLSearchParams(location.search).get('lega'); if (p) $('#codice').value = p;
+</script>
+</body>
+</html>

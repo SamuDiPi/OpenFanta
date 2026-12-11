@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabellone — Asta FantaSchifido</title>
+<link rel="icon" href="/icone/icona-192.png">
+<link rel="stylesheet" href="/comune.css">
+<style>
+    html, body { height: 100%; overflow: hidden; }
+    body { display: grid; grid-template-rows: auto 1fr auto; }
+
+    /* intro */
+    #intro { position: fixed; inset: 0; z-index: 9999; background: radial-gradient(circle at 50% 40%, #14203d, #04070d 70%); display: grid; place-items: center; text-align: center; padding: 40px; transition: opacity .6s, visibility .6s; }
+    #intro.via { opacity: 0; visibility: hidden; }
+    #intro h1 { font-size: clamp(48px, 8vw, 110px); margin: 0; line-height: .9; background: linear-gradient(180deg, #fff, var(--accento)); -webkit-background-clip: text; background-clip: text; color: transparent; animation: entraSu .9s cubic-bezier(.2, 1.2, .4, 1) both; }
+    #intro p { color: var(--oro); font-style: italic; font-size: clamp(18px, 2vw, 26px); max-width: 900px; margin: 30px auto 0; line-height: 1.45; animation: entraSu .9s .4s both; }
+
+    /* testata */
+    #testata { display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--linea); background: rgba(6, 10, 19, .7); backdrop-filter: blur(10px); }
+    .marchio { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .logo { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 22px; background: linear-gradient(135deg, var(--accento), #6ee7b7); color: #0a0f1a; box-shadow: 0 6px 20px rgba(215, 255, 60, .3); flex: none; }
+    .marchio .titolo { font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #sottotitolo { font-size: 12px; }
+    #chip-fase { flex: 1; display: flex; justify-content: center; gap: 8px; align-items: center; }
+    .fase-pill { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 99px; background: rgba(255, 255, 255, .06); border: 1px solid var(--linea); }
+    .fase-pill .lbl { font-size: 12px; color: var(--muto); text-transform: uppercase; letter-spacing: .08em; }
+    .azioni { display: flex; gap: 8px; align-items: center; }
+
+    /* layout centrale */
+    #centro { display: grid; grid-template-columns: 290px 1fr 330px; gap: 16px; padding: 16px; min-height: 0; }
+    @media (max-width: 1250px) { #centro { grid-template-columns: 1fr 300px; } #col-stat { display: none; } }
+    @media (max-width: 900px) { #centro { grid-template-columns: 1fr; } #col-log { display: none; } html, body { overflow: auto; } }
+    .colonna { padding: 16px; display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow: auto; }
+    .colonna h3 { margin: 0; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muto); display: flex; justify-content: space-between; align-items: center; }
+
+    .barra-stat { margin-top: 8px; }
+    .barra-stat .riga { display: flex; justify-content: space-between; font-size: 13px; gap: 8px; }
+    .barra-stat .riga span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .traccia-stat { height: 6px; border-radius: 6px; background: rgba(255, 255, 255, .07); overflow: hidden; margin-top: 4px; }
+    .traccia-stat > div { height: 100%; border-radius: 6px; transition: width .6s cubic-bezier(.2, 1, .3, 1); }
+    .top-acq { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--linea); font-size: 14px; }
+    .top-acq:last-child { border: 0; }
+    .top-acq .prezzo { margin-left: auto; font-weight: 800; color: var(--accento); font-size: 18px; }
+
+    /* cronaca */
+    #log { display: flex; flex-direction: column; gap: 2px; overflow: auto; flex: 1; }
+    .voce { display: grid; grid-template-columns: 52px 1fr; gap: 8px; padding: 8px 6px; border-radius: 10px; font-size: 13.5px; line-height: 1.35; }
+    .voce .ora { color: var(--muto); font-size: 11px; padding-top: 2px; font-variant-numeric: tabular-nums; }
+    .voce.nuova { animation: entraSu .4s both; background: rgba(215, 255, 60, .06); }
+    .voce.acquisto { background: rgba(53, 224, 138, .07); }
+    .voce.fase { background: rgba(255, 201, 60, .08); font-weight: 700; }
+
+    /* palco */
+    #palco { position: relative; display: flex; min-height: 0; overflow: auto; border-radius: var(--raggio); }
+    .contenuto-palco { width: 100%; max-width: 1040px; padding: 6px; margin: auto; }
+
+    .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .setup-grid .card { padding: 22px; }
+    .passo { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .passo .n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accento); color: #0a0f1a; font-weight: 900; font-family: var(--font-titoli); }
+    .passo.fatto .n { background: var(--ok); }
+    .qr-box { background: #fff; border-radius: 16px; padding: 10px; width: 210px; height: 210px; margin: 6px auto 10px; }
+    .qr-box img { width: 100%; height: 100%; display: block; }
+    .url { font-family: var(--font-titoli); font-size: 20px; text-align: center; word-break: break-all; color: var(--accento); }
+
+    /* chiamata */
+    .chiamata { text-align: center; }
+    .chiamata .avatar { width: 130px; height: 130px; border-radius: 34px; margin: 0 auto 18px; display: grid; place-items: center; font-family: var(--font-titoli); font-size: 54px; font-weight: 900; color: #0a0f1a; animation: popIn .5s cubic-bezier(.2, 1.4, .4, 1); box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
+    .chiamata .chi { font-size: clamp(40px, 6vw, 84px); line-height: 1; margin: 6px 0 10px; }
+    .puntini span { animation: lampeggia 1.2s infinite; } .puntini span:nth-child(2) { animation-delay: .2s; } .puntini span:nth-child(3) { animation-delay: .4s; }
+
+    /* asta */
+    .asta { display: grid; grid-template-columns: 1fr 300px; gap: 16px; align-items: stretch; }
+    @media (max-width: 1100px) { .asta { grid-template-columns: 1fr; } }
+    .scheda-g { padding: 24px 26px; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+    .scheda-g::before { content: ""; position: absolute; inset: 0; background: radial-gradient(600px 300px at 0% 0%, var(--colore-ruolo), transparent 60%); opacity: .18; pointer-events: none; }
+    .scheda-g .nome { line-height: .95; margin: 10px 0 4px; word-break: normal; overflow-wrap: anywhere; }
+    .scheda-g .sq { font-size: 22px; color: var(--muto); }
+    .dati-g { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .dati-g .chip b { font-family: var(--font-titoli); font-size: 15px; }
+    .offerta-box { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-top: 16px; flex-wrap: wrap; }
+    .offerta { font-size: clamp(76px, 8.5vw, 140px); line-height: .82; font-weight: 900; color: var(--offerta); text-shadow: 0 0 50px rgba(255, 61, 110, .35); display: inline-block; }
+    .offerta small { font-size: .25em; color: var(--muto); margin-left: 6px; text-shadow: none; }
+    .vincente { font-size: 15px; color: var(--muto); margin-top: 8px; }
+    .vincente b { color: var(--testo); font-size: 22px; display: block; font-family: var(--font-titoli); text-transform: uppercase; letter-spacing: .03em; }
+    .lato-asta { display: flex; flex-direction: column; gap: 12px; }
+    .lato-asta .card { padding: 14px 16px; }
+    .turno-box { text-align: center; }
+    .turno-box .chi { font-size: 26px; margin-top: 10px; }
+    .partecipanti { display: flex; flex-wrap: wrap; gap: 6px; }
+    .part { font-size: 12.5px; padding: 5px 9px; border-radius: 8px; background: rgba(255, 255, 255, .06); border: 1px solid var(--linea); transition: all .3s; }
+    .part.attivo { border-color: rgba(53, 224, 138, .5); }
+    .part.turno { background: var(--accento); color: #0a0f1a; font-weight: 800; transform: scale(1.06); }
+    .part.vince { border-color: var(--offerta); color: var(--offerta); font-weight: 800; }
+    .part.fuori { opacity: .35; text-decoration: line-through; }
+    .storico { display: flex; flex-direction: column; gap: 2px; max-height: 120px; overflow: auto; }
+    .storico div { display: flex; justify-content: space-between; font-size: 14px; padding: 4px 0; border-bottom: 1px dashed var(--linea); }
+    .storico div:first-child { color: var(--accento); font-weight: 800; animation: entraSu .35s both; }
+    .consiglio { font-size: 13.5px; line-height: 1.45; }
+    .consiglio .range { font-family: var(--font-titoli); font-size: 26px; color: var(--C); }
+    .comandi-master { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+    .scheda-g .comandi-master { justify-content: flex-start; margin-top: auto; padding-top: 18px; }
+    .conferma-pulsa { animation: pulsa 1.4s infinite; }
+    @keyframes pulsa { 0%, 100% { box-shadow: 0 0 0 0 rgba(215, 255, 60, .6); } 50% { box-shadow: 0 0 0 14px rgba(215, 255, 60, 0); } }
+    .vince-overlay { font-size: 30px; padding-bottom: 14px; }
+
+    /* annuncio aggiudicato */
+    #annuncio { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(4, 7, 13, .82); backdrop-filter: blur(4px); border-radius: var(--raggio); text-align: center; animation: fadeIn .2s; }
+    #annuncio .g { font-size: clamp(40px, 5vw, 76px); margin-top: 28px; animation: entraSu .5s .25s both; }
+    #annuncio .a { font-size: 26px; color: var(--muto); animation: entraSu .5s .4s both; }
+    #annuncio .a b { color: var(--testo); }
+    #annuncio .p { font-size: 90px; color: var(--accento); animation: entraSu .5s .55s both; line-height: 1; margin-top: 10px; }
+
+    /* svincoli */
+    .svincoli-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    .svincoli-grid .card { padding: 14px; cursor: pointer; transition: transform .2s; }
+    .svincoli-grid .card:hover { transform: translateY(-3px); }
+    .svincoli-grid .ok { border-color: rgba(53, 224, 138, .6); }
+
+    /* striscia squadre */
+    #striscia { display: flex; gap: 10px; padding: 12px 16px 16px; overflow-x: auto; border-top: 1px solid var(--linea); background: rgba(6, 10, 19, .6); min-height: 120px; }
+    .box-sq { flex: 1 0 170px; max-width: 240px; padding: 12px 14px; border-radius: 14px; background: var(--bg2); border: 1px solid var(--linea); position: relative; transition: transform .25s, border-color .25s, opacity .25s, box-shadow .25s; cursor: pointer; }
+    .box-sq:hover { border-color: var(--linea2); }
+    .box-sq.trascinabile { cursor: grab; }
+    .box-sq.trascina { opacity: .4; }
+    .box-sq.di-turno { border-color: var(--accento); box-shadow: 0 0 0 2px var(--accento), 0 10px 30px rgba(215, 255, 60, .18); transform: translateY(-4px); }
+    .box-sq.vince { border-color: var(--offerta); box-shadow: 0 0 0 2px var(--offerta); }
+    .box-sq.fuori { opacity: .38; }
+    .box-sq .top { display: flex; align-items: center; gap: 8px; }
+    .box-sq .nome-sq { font-weight: 800; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+    .box-sq .pos { font-family: var(--font-titoli); font-size: 12px; color: var(--muto); }
+    .box-sq .cr { font-family: var(--font-titoli); font-size: 28px; font-weight: 800; margin: 4px 0 2px; }
+    .box-sq .cr small { font-size: 12px; color: var(--muto); font-weight: 600; }
+    .box-sq .max { font-size: 11.5px; color: var(--muto); }
+    .mini-slot { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
+    .mini-slot div { height: 5px; border-radius: 4px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+    .mini-slot div i { display: block; height: 100%; transition: width .5s; }
+    .mini-slot-lbl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; font-size: 10.5px; color: var(--muto); margin-top: 3px; text-align: center; font-variant-numeric: tabular-nums; }
+    .badge { position: absolute; top: -9px; right: 10px; font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 99px; text-transform: uppercase; letter-spacing: .05em; }
+    .badge.turno { background: var(--accento); color: #0a0f1a; }
+    .badge.vince { background: var(--offerta); color: #fff; }
+    .badge.lasc { background: #333b4f; color: #aab; }
+
+    /* pausa */
+    #pausa { position: fixed; inset: 0; z-index: 4000; display: grid; place-items: center; background: rgba(4, 7, 13, .86); backdrop-filter: blur(8px); text-align: center; }
+    #pausa .icona { font-size: 120px; animation: dondola 2s ease-in-out infinite; display: inline-block; }
+    @keyframes dondola { 50% { transform: rotate(-12deg) translateY(-8px); } }
+
+    /* PIN */
+    #pin-box { position: fixed; inset: 0; z-index: 9500; display: grid; place-items: center; background: var(--bg); }
+    .lista-ricerca { max-height: 220px; overflow: auto; border: 1px solid var(--linea); border-radius: 12px; margin-top: 6px; }
+    .lista-ricerca div { padding: 9px 12px; cursor: pointer; display: flex; gap: 8px; align-items: center; border-bottom: 1px solid var(--linea); font-size: 14px; }
+    .lista-ricerca div:hover, .lista-ricerca div.sel { background: rgba(215, 255, 60, .1); }
+    .riga-rosa { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--linea); }
+    .riga-rosa .n { flex: 1; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-grid label, .etichetta { font-size: 12px; color: var(--muto); text-transform: uppercase; letter-spacing: .06em; display: block; margin-bottom: 5px; }
+    .interruttore { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--linea); }
+    .interruttore input { width: 22px; height: 22px; accent-color: var(--accento); }
+    .strumenti-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .strumenti-grid .btn { justify-content: flex-start; padding: 14px; }
+    .sezione-t { margin: 18px 0 8px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muto); }
+    body.schermo .azioni, body.schermo .comandi-master, body.schermo #a-comandi, body.schermo .per-conto { display: none !important; }
+    body.schermo .box-sq { cursor: default; }
+    .per-conto { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--linea2); font-size: 13px; }
+    .per-conto select, .per-conto input { padding: 7px 9px; font-size: 13px; width: auto; }
+    .rivela { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,.05); margin-bottom: 6px; font-size: 16px; animation: girabusta .5s cubic-bezier(.2,1.3,.4,1) both; }
+    .rivela.prima { background: var(--accento); color: #0a0f1a; font-weight: 900; }
+    @keyframes girabusta { from { transform: rotateX(90deg) scale(.9); opacity: 0; } }
+    .tipo-asta { white-space: nowrap; font-size: 12px; padding: 3px 10px; border-radius: 99px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+    .tipo-asta.libero { background: rgba(255,201,60,.18); color: var(--oro); } .tipo-asta.busta { background: rgba(61,155,255,.18); color: var(--C); }
+    .voto { display: inline-grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; font-family: var(--font-titoli); font-weight: 900; font-size: 22px; color: #0a0f1a; flex: none; }
+    .riga-pag { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--linea); }
+    #b-scambi { position: relative; }
+    @media (max-width: 1750px) { .azioni { gap: 6px; } .azioni .btn { padding: 9px 11px; } .azioni .etich { display: none; } #testata { gap: 10px; } .marchio .titolo { font-size: 19px; } }
+    @media (max-width: 1350px) { #chip-fase .fase-pill .lbl { display: none; } }
+    .vince-overlay .timbro { font-size: 22px !important; padding: 4px 14px; border-width: 4px; }
+    .scheda-g .vincente { margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div id="intro">
+    <div>
+        <h1 class="titolo">Asta<br><span id="intro-lega">FantaSchifido</span></h1>
+        <p>"Giuro solennemente di nominare santi che non sono mai stati canonizzati dal Vaticano a causa di un modificatore di punteggio anche quest'anno."</p>
+    </div>
+</div>
+
+<div id="pin-box" class="nascosto">
+    <div class="card" style="padding:30px;width:min(380px,92vw);text-align:center">
+        <div class="logo" style="margin:0 auto 14px;width:60px;height:60px;font-size:30px">🔑</div>
+        <h2 class="titolo" style="margin:0 0 6px">Accesso Master</h2>
+        <p class="muto" style="margin:0 0 18px">Inserisci il PIN che vedi nella finestra nera del server.</p>
+        <input id="pin-input" class="campo num" inputmode="numeric" placeholder="PIN" style="text-align:center;font-size:28px;letter-spacing:.3em">
+        <button class="btn primario grande" style="width:100%;margin-top:14px" id="pin-ok">Entra</button>
+    </div>
+</div>
+
+<header id="testata">
+    <div class="marchio">
+        <div class="logo">🔨</div>
+        <div style="min-width:0">
+            <div class="titolo">Asta <span id="nome-lega">FantaSchifido</span></div>
+            <div id="sottotitolo" class="muto">Tabellone Master</div>
+        </div>
+    </div>
+    <div id="chip-fase"></div>
+    <div class="azioni">
+        <button class="btn oro" id="b-pausa">⏸ Pausa birra</button>
+        <button class="btn" id="b-annulla" disabled>↩<span class="etich"> Annulla</span></button>
+        <button class="btn" id="b-collega">📱<span class="etich"> Collega</span></button>
+        <button class="btn" id="b-strumenti">🧰<span class="etich"> Strumenti</span></button>
+        <button class="btn fantasma" id="b-impostazioni" title="Impostazioni">⚙️</button>
+        <button class="btn oro nascosto" id="b-scambi">🔄 Scambi</button>
+        <button class="btn fantasma" id="b-voce" title="Voce del banditore">🤐</button>
+        <button class="btn fantasma" id="b-audio" title="Suoni">🔊</button>
+        <button class="btn fantasma" id="b-schermo" title="Schermo intero">⛶</button>
+    </div>
+</header>
+
+<div id="centro">
+    <aside id="col-stat" class="card colonna scroll-sottile">
+        <h3>💰 Crediti</h3><div id="stat-crediti"></div>
+        <h3>📊 Spesa per reparto</h3><div id="stat-reparti"></div>
+        <h3>🏆 Acquisti più cari</h3><div id="stat-top"></div>
+    </aside>
+    <section id="palco"></section>
+    <aside id="col-log" class="card colonna">
+        <h3>📝 Cronaca <span class="chip" id="conta-online">0 online</span></h3>
+        <div id="log" class="scroll-sottile"></div>
+    </aside>
+</div>
+
+<footer id="striscia" class="scroll-sottile"></footer>
+
+<div id="pausa" class="nascosto">
+    <div>
+        <div class="icona">🍺</div>
+        <h1 class="titolo" style="font-size:64px;margin:10px 0 0;color:var(--oro)">Pausa birra</h1>
+        <p class="muto" style="font-size:20px">Pizza, birra e strategie segrete in corso...</p>
+        <button class="btn primario grande" id="b-riprendi" style="margin-top:20px">▶ Riprendi l'asta</button>
+    </div>
+</div>
+
+<input type="file" id="file-listone" accept=".xlsx,.csv" class="nascosto">
+<input type="file" id="file-backup" accept=".json" class="nascosto">
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/comune.js"></script>
+<script src="/pagella.js"></script>
+<script>
+const LID = LEGA || 'principale';
+const SCHERMO = new URLSearchParams(location.search).has('schermo');
+const K = k => k + '_' + LID;
+const socket = io({ query: { lega: LID } });
+if (SCHERMO) document.body.classList.add('schermo');
+socket.on('lega_inesistente', () => { document.body.innerHTML = '<div style="display:grid;place-items:center;height:100vh;text-align:center;padding:30px"><div><h1>Lega non trovata</h1><p class="muto">Controlla il codice o <a href="/index.html" style="color:var(--accento)">torna alla pagina delle leghe</a>.</p></div></div>'; });
+let st = null, listone = [], codici = {}, info = null, pinMaster = null;
+let mappaListone = new Map();
+let prec = { flash: null, offerta: null, chiavePalco: null, logPrimo: null, fase: null, primaVolta: true };
+let modaleSquadra = null;
+
+// ---------- intro ----------
+if (sessionStorage.getItem('introVista')) $('#intro').remove();
+else setTimeout(() => { $('#intro').classList.add('via'); sessionStorage.setItem('introVista', '1'); setTimeout(() => $('#intro') && $('#intro').remove(), 700); }, 3800);
+
+// ---------- accesso master ----------
+async function accedi(pin) {
+    const r = await new Promise(res => socket.emit('auth_master', pin, res));
+    if (r.ok) { pinMaster = r.pin; localStorage.setItem(K('pinMaster'), r.pin); $('#pin-box').classList.add('nascosto'); setTimeout(proponiRipristino, 800); return true; }
+    $('#pin-box').classList.remove('nascosto'); $('#pin-input').focus();
+    if (pin) toast('PIN errato', 'errore');
+    return false;
+}
+socket.on('connect', () => { if (!SCHERMO) accedi(localStorage.getItem(K('pinMaster')) || ''); });
+$('#pin-ok').onclick = () => accedi($('#pin-input').value.trim());
+$('#pin-input').addEventListener('keydown', e => { if (e.key === 'Enter') $('#pin-ok').click(); });
+socket.on('disconnect', () => toast('Connessione al server persa... riprovo', 'errore'));
+fetch('/api/info?lega=' + encodeURIComponent(LID)).then(r => r.json()).then(d => { info = d; if (st && st.fase === 'setup') render(); }).catch(() => { });
+
+// ---------- copia di sicurezza sul PC del Master ----------
+socket.on('backup_auto', b => {
+    try {
+        localStorage.setItem(K('backupAuto'), JSON.stringify(b));
+        if (listone.length) localStorage.setItem(K('backupListone'), JSON.stringify(listone));
+    } catch (e) { }
+});
+let ripristinoProposto = false;
+function proponiRipristino() {
+    if (ripristinoProposto || !st || !pinMaster) return;
+    let b = null; try { b = JSON.parse(localStorage.getItem(K('backupAuto')) || 'null'); } catch (e) { }
+    const serverVuoto = st.fase === 'setup' && !st.squadre.some(s => s.acquisti.length);
+    const nAcq = b && b.squadre ? Object.values(b.squadre).reduce((t, s) => t + (s.acquisti || []).length, 0) : 0;
+    if (!b || !serverVuoto || (!nAcq && b.fase === 'setup')) return;
+    ripristinoProposto = true;
+    const quando = new Date(b.salvatoIl || 0).toLocaleString('it-IT');
+    if (!confirm(`Il server è ripartito da zero (succede sugli hosting gratuiti).\n\nQuesto PC ha una copia dell'asta del ${quando}: ${Object.keys(b.squadre).length} squadre, ${nAcq} acquisti.\n\nRipristinarla adesso?`)) return;
+    let l = []; try { l = JSON.parse(localStorage.getItem(K('backupListone')) || '[]'); } catch (e) { }
+    M('importa_backup', { ...b, listone: l.length ? l : undefined }).then(r => { if (r.ok) toast('Asta ripristinata', 'ok'); });
+}
+
+socket.on('codici', c => { codici = c; if (modaleSquadra) apriSquadra(modaleSquadra); });
+socket.on('listone', l => { listone = l; mappaListone = new Map(l.map(g => [String(g.Id), g])); render(); });
+socket.on('avviso', a => toast(a.msg, a.tipo));
+socket.on('reazione', r => { if (st && st.config.reazioni) emojiVolante(r.e, nomeConStemma(r.squadra), document.body, 76); });
+socket.on('stato', s => {
+    sincronizzaOra(s.now);
+    const vecchio = st; st = s;
+    render(vecchio);
+    setTimeout(proponiRipristino, 800);
+});
+
+const M = (ev, dati) => invia(socket, ev, dati);
+const presi = () => new Set(st.squadre.flatMap(s => s.acquisti.map(a => String(a.id))));
+
+// ---------- RENDER PRINCIPALE ----------
+function render(vecchio) {
+    if (!st) return;
+    impostaPersonalizzazioni(st.squadre);
+    document.title = `Tabellone — ${st.config.nomeLega}`;
+    $('#nome-lega').textContent = st.config.nomeLega;
+    if ($('#intro-lega')) $('#intro-lega').textContent = st.config.nomeLega;
+    $('#sottotitolo').textContent = (st.modalita === 'riparazione' ? 'Asta di riparazione' : 'Asta di inizio stagione') + ' · ' + st.config.stagione + (LID !== 'principale' ? ' · codice lega ' + LID : '') + (SCHERMO ? ' · schermo' : '');
+    renderFase(); renderAzioni(); renderStriscia(); renderStat(); renderLog(); renderPalco();
+    $('#pausa').classList.toggle('nascosto', !st.inPausa);
+    gestisciFlash();
+    if (modaleSquadra && $('#modale-sq')) aggiornaModaleSquadra();
+    prec.fase = st.fase; prec.primaVolta = false;
+}
+
+function renderFase() {
+    let h = '';
+    const etich = { setup: 'Preparazione', svincoli: 'Svincoli', chiamata: 'Chiamata', asta: 'Asta in corso', fine: 'Conclusa' }[st.fase];
+    h += `<div class="fase-pill"><span class="lbl">Fase</span><b class="titolo">${etich}</b>`;
+    if (!st.chiamataLibera && ['chiamata', 'asta'].includes(st.fase)) h += `<span class="ruolo ${st.faseRuolo}">${st.faseRuolo}</span>`;
+    if (st.config.tipoAsta !== 'turni') h += `<span class="tipo-asta ${st.config.tipoAsta}">${st.config.tipoAsta === 'libero' ? '⚡ Rilancio libero' : '✉️ Busta chiusa'}</span>`;
+    if (st.modalita === 'riparazione') h += `<span class="chip" style="background:rgba(61,155,255,.15)">🔧 Riparazione</span>`;
+    h += `</div>`;
+    if (!st.chiamataLibera && !SCHERMO && ['chiamata', 'fine'].includes(st.fase)) {
+        h += `<div style="display:flex;gap:4px">` + RUOLI.map(r => `<button class="btn piccolo ${r === st.faseRuolo && st.fase !== 'fine' ? 'primario' : ''}" data-forza="${r}" title="Passa ai ${NOMI_RUOLI[r]}">${r}</button>`).join('') + `</div>`;
+    }
+    $('#chip-fase').innerHTML = h;
+}
+$('#chip-fase').addEventListener('click', e => { const b = e.target.closest('[data-forza]'); if (b && confirm(`Passare ai ${NOMI_RUOLI[b.dataset.forza]}?`)) M('forza_ruolo', b.dataset.forza); });
+
+function renderAzioni() {
+    const bp = $('#b-pausa');
+    bp.textContent = st.inPausa ? '▶ Riprendi' : '⏸ Pausa birra';
+    bp.className = 'btn ' + (st.inPausa ? 'verde' : 'oro');
+    bp.disabled = st.fase === 'setup';
+    const ba = $('#b-annulla');
+    ba.disabled = !st.annulla; ba.title = st.annulla ? 'Annulla: ' + st.annulla : 'Niente da annullare';
+    const daApprovare = (st.scambi || []).filter(x => x.stato === 'attesa_master').length;
+    $('#b-scambi').classList.toggle('nascosto', !daApprovare);
+    $('#b-scambi').textContent = '🔄 Scambi (' + daApprovare + ')';
+    $('#b-voce').textContent = voceAttiva ? '🗣️' : '🤐';
+    $('#conta-online').textContent = st.squadre.filter(s => s.online).length + '/' + st.squadre.length + ' online';
+}
+
+// ---------- STRISCIA SQUADRE ----------
+function renderStriscia() {
+    const a = st.asta, lim = st.config.limiti;
+    const trascinabile = st.fase !== 'asta' && !SCHERMO;
+    $('#striscia').innerHTML = st.squadre.map((s, i) => {
+        let cls = 'box-sq', badge = '';
+        const part = a && a.partecipanti ? a.partecipanti[s.nomeSquadra] : null;
+        if (st.fase === 'chiamata' && st.turnoDi === s.nomeSquadra) { cls += ' di-turno'; badge = '<span class="badge turno">Chiama</span>'; }
+        if (st.fase === 'asta' && a) {
+            if (a.turnoDi === s.nomeSquadra) { cls += ' di-turno'; badge = '<span class="badge turno">Rilancia</span>'; }
+            else if (a.vincente === s.nomeSquadra) { cls += ' vince'; badge = `<span class="badge vince">${a.conclusa ? 'Vince' : 'In testa'}</span>`; }
+            else if (part && part !== 'attivo') { cls += ' fuori'; badge = `<span class="badge lasc">${{ lasciato: 'Lascia', escluso: 'Completo', senza_crediti: 'No crediti' }[part] || ''}</span>`; }
+        }
+        if (st.fase === 'svincoli' && s.svincoliConfermati) badge = '<span class="badge turno">Pronto</span>';
+        if (s.ritirato) badge = '<span class="badge lasc">Ha finito</span>';
+        if (trascinabile) cls += ' trascinabile';
+        return `<div class="${cls}" data-nome="${esc(s.nomeSquadra)}" draggable="${trascinabile}">
+            ${badge}
+            <div class="top"><span class="pallino ${s.online ? 'on' : ''}" title="${s.online ? 'Online' : 'Offline'}"></span><span class="nome-sq">${s.stemma ? esc(s.stemma) + ' ' : ''}${esc(s.nomeSquadra)}${s.bot && !s.stemma ? ' 🤖' : ''}</span><span class="pos">#${i + 1}</span></div>
+            <div class="cr num">${s.crediti}<small> CR</small></div>
+            ${s.colore ? `<div style="position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:4px;background:${esc(s.colore)}"></div>` : ''}
+            <div class="max">max puntata <b class="num">${s.maxPuntata}</b> · ${s.slotLiberi} slot liberi</div>
+            <div class="mini-slot">${RUOLI.map(r => `<div><i style="width:${Math.min(100, s.slot[r] / lim[r] * 100)}%;background:${COLORI_RUOLI[r]}"></i></div>`).join('')}</div>
+            <div class="mini-slot-lbl">${RUOLI.map(r => `<span>${r} ${s.slot[r]}/${lim[r]}</span>`).join('')}</div>
+        </div>`;
+    }).join('') || `<div class="muto" style="margin:auto">Nessuna squadra collegata. Premi <b>📱 Collega</b> per far entrare gli smartphone.</div>`;
+}
+// click e drag sulla striscia
+$('#striscia').addEventListener('click', e => { if (SCHERMO) return; const b = e.target.closest('.box-sq'); if (b) apriSquadra(b.dataset.nome); });
+let trascinato = null;
+$('#striscia').addEventListener('dragstart', e => { const b = e.target.closest('.box-sq'); if (!b) return; trascinato = b; b.classList.add('trascina'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', b.dataset.nome); });
+$('#striscia').addEventListener('dragover', e => {
+    e.preventDefault(); const t = e.target.closest('.box-sq');
+    if (!t || !trascinato || t === trascinato) return;
+    const figli = [...$('#striscia').children];
+    if (figli.indexOf(trascinato) < figli.indexOf(t)) t.after(trascinato); else t.before(trascinato);
+});
+$('#striscia').addEventListener('dragend', () => {
+    if (!trascinato) return; trascinato.classList.remove('trascina'); trascinato = null;
+    const ordine = $$('#striscia .box-sq').map(b => b.dataset.nome);
+    if (JSON.stringify(ordine) !== JSON.stringify(st.ordine)) M('ordine', ordine);
+});
+
+// ---------- STATISTICHE ----------
+function renderStat() {
+    const C = st.config.crediti;
+    $('#stat-crediti').innerHTML = [...st.squadre].sort((a, b) => b.crediti - a.crediti).map(s => `
+        <div class="barra-stat"><div class="riga"><span>${esc(s.nomeSquadra)}</span><b class="num">${s.crediti}</b></div>
+        <div class="traccia-stat"><div style="width:${Math.min(100, s.crediti / C * 100)}%;background:linear-gradient(90deg,var(--ok),var(--accento))"></div></div></div>`).join('') || '<div class="muto">—</div>';
+    const tutti = st.squadre.flatMap(s => s.acquisti.map(a => ({ ...a, sq: s.nomeSquadra })));
+    const spesa = {}; RUOLI.forEach(r => spesa[r] = tutti.filter(a => a.ruolo === r).reduce((x, a) => x + a.costo, 0));
+    const tot = Object.values(spesa).reduce((a, b) => a + b, 0) || 1;
+    $('#stat-reparti').innerHTML = RUOLI.map(r => {
+        const n = tutti.filter(a => a.ruolo === r).length;
+        return `<div class="barra-stat"><div class="riga"><span><span class="col-${r}">●</span> ${NOMI_RUOLI[r]}</span><span class="num">${spesa[r]} CR${n ? ` · media ${Math.round(spesa[r] / n)}` : ''}</span></div>
+        <div class="traccia-stat"><div style="width:${spesa[r] / tot * 100}%;background:${COLORI_RUOLI[r]}"></div></div></div>`;
+    }).join('');
+    const top = [...tutti].sort((a, b) => b.costo - a.costo).slice(0, 6);
+    $('#stat-top').innerHTML = top.map(a => `<div class="top-acq"><span class="ruolo ${a.ruolo}" style="min-width:24px;height:24px;font-size:13px">${a.ruolo}</span><div style="min-width:0"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.nome)}</div><div class="muto" style="font-size:12px">${esc(a.sq)}</div></div><span class="prezzo num">${a.costo}</span></div>`).join('') || '<div class="muto">Ancora nessun acquisto</div>';
+}
+
+// ---------- CRONACA ----------
+function renderLog() {
+    const primo = st.log[0] ? st.log[0].t + st.log[0].msg : null;
+    const nuove = prec.logPrimo == null ? 0 : Math.max(0, st.log.findIndex(l => l.t + l.msg === prec.logPrimo));
+    $('#log').innerHTML = st.log.map((l, i) => `<div class="voce ${esc(l.tipo)} ${i < nuove ? 'nuova' : ''}"><span class="ora">${esc(l.t.slice(0, 5))}</span><span>${esc(l.msg)}</span></div>`).join('');
+    prec.logPrimo = primo;
+}
+
+// ---------- PALCO ----------
+function renderPalco() {
+    const p = $('#palco');
+    const a = st.asta;
+    const chiave = st.fase + '|' + (a ? a.giocatore && a.giocatore.Id : '') + '|' + st.turnoDi + '|' + (st.fase === 'setup' || st.fase === 'svincoli' || st.fase === 'fine' ? Math.random() : '');
+    if (st.fase === 'asta' && a && a.giocatore && prec.chiavePalco === chiave) return aggiornaAsta();
+    prec.chiavePalco = chiave;
+    const annuncio = $('#annuncio');
+    if (st.fase === 'setup') p.innerHTML = palcoSetup();
+    else if (st.fase === 'svincoli') p.innerHTML = palcoSvincoli();
+    else if (st.fase === 'chiamata') p.innerHTML = palcoChiamata();
+    else if (st.fase === 'asta' && a && a.giocatore) { p.innerHTML = palcoAsta(); prec.offerta = null; aggiornaAsta(); if (!prec.primaVolta) annuncia(`${a.chiamante} chiama ${a.giocatore.Nome}, ${a.giocatore.Squadra}, a ${a.offerta}`); }
+    else if (st.fase === 'fine') p.innerHTML = palcoFine();
+    if (annuncio) p.appendChild(annuncio);
+}
+
+function urlTelefoni() {
+    const pub = localStorage.getItem(K('urlPubblico'));
+    if (pub) return pub.replace(/\/+$/, '') + '/smartphone.html?lega=' + encodeURIComponent(LID);
+    if (!/^(localhost|127\.)/.test(location.hostname)) return location.origin + '/smartphone.html?lega=' + encodeURIComponent(LID);
+    return info && info.indirizzi && info.indirizzi[0] ? info.indirizzi[0].url : location.origin + '/smartphone.html';
+}
+function palcoSetup() {
+    const url = urlTelefoni();
+    const nSq = st.squadre.length;
+    return `<div class="contenuto-palco entra-su">
+        <h1 class="titolo" style="font-size:42px;margin:0 0 4px">Prepariamo l'asta</h1>
+        <p class="muto" style="margin:0 0 18px">Tre passi e si parte. Trascina i box delle squadre in basso per decidere l'ordine di chiamata.</p>
+        <div class="setup-grid">
+            <div class="card">
+                <div class="passo ${st.listoneCaricato ? 'fatto' : ''}"><span class="n">${st.listoneCaricato ? '✓' : 1}</span><b class="titolo">Listone</b></div>
+                <p class="muto" style="margin:0 0 12px">${st.listoneCaricato ? `<b style="color:var(--testo)">${st.listoneCaricato}</b> giocatori caricati.` : 'Carica il file Excel delle quotazioni (formato Fantacalcio.it).'}</p>
+                <button class="btn" data-az="listone">📊 ${st.listoneCaricato ? 'Cambia listone' : 'Carica listone'}</button>
+                <div class="passo ${nSq >= 2 ? 'fatto' : ''}" style="margin-top:24px"><span class="n">${nSq >= 2 ? '✓' : 3}</span><b class="titolo">Via!</b></div>
+                <p class="muto" style="margin:0 0 12px">${nSq} squadre pronte · ${st.config.crediti} crediti · rosa ${RUOLI.map(r => st.config.limiti[r] + r).join(' ')} · ${st.config.timer}s per rilancio</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button class="btn primario grande" data-az="avvia" ${!st.listoneCaricato || !nSq ? 'disabled' : ''}>🚀 Inizia asta</button>
+                    <button class="btn" data-az="mescola" ${nSq < 2 ? 'disabled' : ''}>🎲 Sorteggia ordine</button>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+                    <button class="btn piccolo" data-az="aggiungi">➕ Aggiungi squadra a mano</button>
+                    <button class="btn piccolo" data-az="bot" title="Squadre automatiche per fare una prova dell'asta da solo">🤖 Aggiungi bot</button>
+                    <button class="btn piccolo" data-az="riparazione">🔧 Asta di riparazione</button>
+                    <button class="btn piccolo" data-az="impostazioni">⚙️ Regole</button>
+                </div>
+            </div>
+            <div class="card" style="text-align:center">
+                <div class="passo ${nSq ? 'fatto' : ''}" style="justify-content:center"><span class="n">${nSq ? '✓' : 2}</span><b class="titolo">Fate entrare i telefoni</b></div>
+                <div class="qr-box"><img src="/api/qr.svg?u=${encodeURIComponent(url)}" alt="QR"></div>
+                <div class="url">${esc(url.replace(/^https?:\/\//, ''))}</div>
+                <p class="muto" style="font-size:13px;margin:10px 0 0">Stessa rete Wi-Fi di questo PC. Inquadra il QR con la fotocamera.</p>
+            </div>
+        </div></div>`;
+}
+
+function palcoSvincoli() {
+    const rip = st.riparazione || {};
+    const regole = { costo: 'prezzo pagato', meta: 'metà del prezzo pagato', quotazione: 'quotazione attuale', max: 'il maggiore tra prezzo e quotazione', zero: 'nessun rimborso' };
+    const pronte = st.squadre.filter(s => s.svincoliConfermati).length;
+    return `<div class="contenuto-palco entra-su">
+        <h1 class="titolo" style="font-size:42px;margin:0">🔧 Fase svincoli</h1>
+        <p class="muto" style="margin:4px 0 16px">Ogni squadra sceglie dal telefono chi tagliare. Rimborso: <b style="color:var(--testo)">${regole[rip.rimborso]}</b> · ceduti fuori lista: <b style="color:var(--testo)">${regole[rip.rimborsoCeduti]}</b>${rip.bonusCrediti ? ` · bonus <b style="color:var(--testo)">+${rip.bonusCrediti} CR</b>` : ''}${rip.maxSvincoli ? ` · max ${rip.maxSvincoli} svincoli` : ''}. Clicca una squadra per modificarla tu.</p>
+        <div class="svincoli-grid">${st.squadre.map(s => {
+            const sv = s.acquisti.filter(a => s.svincoli.includes(String(a.id)));
+            const ceduti = s.acquisti.filter(a => a.fuoriLista);
+            return `<div class="card ${s.svincoliConfermati ? 'ok' : ''}" data-svincoli="${esc(s.nomeSquadra)}">
+                <div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(s.nomeSquadra)}</b>${s.svincoliConfermati ? '<span class="chip" style="color:var(--ok)">✓ Confermato</span>' : '<span class="chip muto">in corso</span>'}</div>
+                <div class="muto" style="font-size:13px;margin:6px 0">${s.crediti} CR ora</div>
+                ${sv.map(a => `<div style="font-size:13.5px"><span class="col-${a.ruolo}">●</span> ${esc(a.nome)} <span class="muto">(${a.costo})</span></div>`).join('') || '<div class="muto" style="font-size:13px">Nessuno svincolo</div>'}
+                ${ceduti.length ? `<div style="font-size:12px;color:var(--oro);margin-top:6px">✈️ Fuori lista: ${ceduti.map(a => esc(a.nome)).join(', ')}</div>` : ''}
+            </div>`;
+        }).join('')}</div>
+        <div class="comandi-master"><button class="btn primario grande" data-az="chiudi_svincoli">✂️ Chiudi svincoli e inizia (${pronte}/${st.squadre.length} pronte)</button></div>
+    </div>`;
+}
+
+function palcoChiamata() {
+    const n = st.turnoDi || '?';
+    const sq = st.squadre.find(s => s.nomeSquadra === n);
+    const sottotitolo = !st.chiamataLibera
+        ? `sta scegliendo un <span class="col-${st.faseRuolo}" style="font-weight:800">${NOME_RUOLO[st.faseRuolo].toLowerCase()}</span>`
+        : `sta scegliendo chi chiamare`;
+    return `<div class="contenuto-palco chiamata">
+        <div class="avatar" style="background:${coloreSquadra(n)}">${esc(avatarTesto(n))}</div>
+        <div class="muto titolo" style="font-size:20px;letter-spacing:.2em">Tocca a</div>
+        <div class="chi titolo">${esc(n)}</div>
+        <div style="font-size:22px">${sottotitolo}<span class="puntini"><span>.</span><span>.</span><span>.</span></span></div>
+        ${sq ? `<div style="display:flex;gap:8px;justify-content:center;margin-top:18px;flex-wrap:wrap"><span class="chip">💰 <b class="num">${sq.crediti}</b> CR</span><span class="chip">🎯 max <b class="num">${sq.maxPuntata}</b></span>${RUOLI.map(r => `<span class="chip"><span class="col-${r}">●</span> ${sq.slot[r]}/${st.config.limiti[r]}</span>`).join('')}</div>` : ''}
+        ${st.modalita === 'riparazione' && st.passiDiFila ? `<p class="muto">${st.passiDiFila} pass${st.passiDiFila > 1 ? 'i' : 'o'} di fila</p>` : ''}
+        <div class="comandi-master"><button class="btn piccolo" data-az="chiama_per">🎙️ Chiama al posto di ${esc(n)}</button>${st.modalita === 'riparazione' ? `<button class="btn piccolo" data-az="passa_per">⏭ Passa per ${esc(n)}</button>` : ''}<button class="btn piccolo" data-az="salta">⏭ Salta turno</button></div>
+    </div>`;
+}
+
+function palcoAsta() {
+    const a = st.asta, g = a.giocatore;
+    const c = a.consiglio || {};
+    return `<div class="contenuto-palco asta entra-su" style="--colore-ruolo:${COLORI_RUOLI[g.Ruolo]}">
+        <div class="card scheda-g">
+            <div style="display:flex;align-items:center;gap:10px"><span class="ruolo ${g.Ruolo}" style="height:36px;min-width:36px;font-size:20px">${g.Ruolo}</span><span class="muto titolo">${NOME_RUOLO[g.Ruolo]}</span></div>
+            <div class="nome titolo" style="font-size:${Math.max(34, Math.min(74, Math.floor(560 / (g.Nome.length * 0.72))))}px">${esc(g.Nome)}</div>
+            <div class="sq">${esc(g.Squadra)}</div>
+            <div class="dati-g">
+                <span class="chip">Quotazione <b>${g.Quotazione}</b></span>
+                ${g.FVM != null ? `<span class="chip">FVM <b>${g.FVM}</b></span>` : ''}
+                ${g.Titolarita != null ? `<span class="chip">Titolarità <b>${g.Titolarita}%</b></span>` : ''}
+                ${st.config.mantra && g.RuoloMantra ? `<span class="chip">Mantra <b>${esc(g.RuoloMantra)}</b></span>` : ''}
+                <span class="chip">Chiamato da <b>${esc(a.chiamante)}</b></span>
+                ${a.tipo !== 'turni' ? `<span class="tipo-asta ${a.tipo}">${a.tipo === 'libero' ? '⚡ Rilancio libero' : '✉️ Busta chiusa'}</span>` : ''}
+            </div>
+            <div class="offerta-box">
+                <div><div class="offerta num" id="a-offerta">${a.offerta}<small>CR</small></div>
+                <div class="vincente">Offerta più alta di <b id="a-vincente">${esc(a.vincente)}</b></div></div>
+                <div id="a-timbro"></div>
+            </div>
+            <div class="comandi-master" id="a-comandi"></div>
+        </div>
+        <div class="lato-asta">
+            <div class="card turno-box" id="a-turno"></div>
+            <div class="card"><div class="etichetta">Partecipanti</div><div class="partecipanti" id="a-part"></div></div>
+            <div class="card"><div class="etichetta">Offerte</div><div class="storico" id="a-storico"></div></div>
+            <div class="card consiglio"><div class="etichetta">📊 Valore stimato (${esc(c.fonte || '')})</div><div class="range">${c.min}–${c.max} CR</div><div class="muto">${esc(c.nota || '')}</div></div>
+        </div>
+    </div>`;
+}
+function aggiornaAsta() {
+    const a = st.asta; if (!a) return;
+    const off = $('#a-offerta');
+    if (off && prec.offerta !== null && prec.offerta !== a.offerta) {
+        off.classList.remove('bump'); void off.offsetWidth; off.classList.add('bump'); suoni.rilancio();
+    }
+    if (off) off.innerHTML = `${a.offerta}<small>CR</small>`;
+    prec.offerta = a.offerta;
+    $('#a-vincente').textContent = a.vincente;
+    const turno = $('#a-turno');
+    if (a.conclusa) {
+        if (a.rivelate && a.rivelate.length) {
+            if (turno.dataset.modo !== 'rivela') {
+                turno.dataset.modo = 'rivela';
+                turno.innerHTML = `<div class="etichetta">✉️ Buste aperte</div>` + a.rivelate.map((b, i) => `<div class="rivela ${i === 0 ? 'prima' : ''}" style="animation-delay:${(a.rivelate.length - 1 - i) * .7}s"><span>${esc(b.squadra)}</span><b class="num">${b.valore}</b></div>`).join('') + `<div id="a-auto" class="muto" style="margin-top:6px"></div>`;
+                annuncia(`Si aprono le buste. Vince ${a.vincente} con ${a.offerta}`);
+            }
+        } else if (turno.dataset.modo !== 'chiusa') {
+            turno.dataset.modo = 'chiusa';
+            turno.innerHTML = `<div class="etichetta">Asta chiusa</div><div style="font-size:44px">🔨</div><div class="chi titolo">${esc(a.vincente)}</div><div class="muto">vince a <b class="num" style="color:var(--testo)">${a.offerta}</b></div><div id="a-auto" class="muto" style="margin-top:6px"></div>`;
+        }
+        $('#a-timbro').innerHTML = `<div class="vince-overlay"><div class="timbro">Vince ${esc(a.vincente)}</div></div>`;
+    } else {
+        const modo = a.tipo;
+        if (turno.dataset.modo !== modo) {
+            turno.dataset.modo = modo;
+            const etich = { turni: 'Tocca a', libero: '⚡ Rilancio libero', busta: '✉️ Buste in arrivo' }[modo];
+            turno.innerHTML = `<div class="etichetta">${etich}</div>${anelloHTML(124, 11)}<div class="chi titolo" id="a-chi"></div>`;
+        }
+        const attivi = Object.values(a.partecipanti).filter(x => x === 'attivo').length;
+        $('#a-chi').textContent = modo === 'turni' ? (a.turnoDi || '') : modo === 'libero' ? 'chiunque può rilanciare' : `consegnate ${(a.consegnate || []).length}/${attivi}`;
+        $('#a-chi').style.fontSize = modo === 'turni' ? '' : '17px';
+        $('#a-timbro').innerHTML = '';
+    }
+    $('#a-part').innerHTML = st.ordine.map(n => {
+        const p = a.partecipanti[n];
+        let cls = 'part ' + (p === 'attivo' ? 'attivo' : 'fuori');
+        if (n === a.turnoDi) cls = 'part turno'; else if (n === a.vincente && a.tipo !== 'busta') cls = 'part vince';
+        const busta = a.tipo === 'busta' && (a.consegnate || []).includes(n) && !a.conclusa ? ' ✉️' : '';
+        return `<span class="${cls}">${esc(nomeConStemma(n))}${busta}</span>`;
+    }).join('');
+    $('#a-storico').innerHTML = [...a.offerte].reverse().map(o => `<div><span>${esc(o.squadra)}</span><b class="num">${o.valore}</b></div>`).join('');
+    const attiviPC = Object.entries(a.partecipanti).filter(([n, x]) => x === 'attivo' && (a.tipo === 'turni' ? n === a.turnoDi : a.tipo === 'busta' ? n !== a.chiamante : n !== a.vincente)).map(([n]) => n);
+    const perConto = !a.conclusa && attiviPC.length ? `<div class="per-conto"><span class="muto">Al posto di:</span><select class="campo" id="pc-sq">${attiviPC.map(n => `<option ${n === a.turnoDi ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><input class="campo num" id="pc-val" type="number" placeholder="${a.offerta + 1}" style="width:90px"><button class="btn piccolo verde" data-az="pc_offri">${a.tipo === 'busta' ? '✉️ Busta' : '💰 Offri'}</button><button class="btn piccolo" data-az="pc_lascia">🏳️ Lascia</button></div>` : '';
+    const pcVal = $('#pc-val') ? $('#pc-val').value : '', pcSq = $('#pc-sq') ? $('#pc-sq').value : null, pcFocus = document.activeElement && document.activeElement.id;
+    $('#a-comandi').innerHTML = a.conclusa
+        ? `<button class="btn primario grande conferma-pulsa" data-az="conferma">✅ Conferma: ${esc(a.giocatore.Nome)} a ${esc(a.vincente)} per ${a.offerta}</button><button class="btn piccolo" data-az="annulla_chiamata">✖ Annulla</button>`
+        : `<button class="btn" data-az="aggiudica_ora" title="Chiude subito l'asta al miglior offerente">🔨 ${a.tipo === 'busta' ? 'Apri le buste ora' : 'Aggiudica ora a ' + esc(a.vincente)}</button><button class="btn piccolo" data-az="annulla_chiamata">✖ Annulla</button>` + perConto;
+    if ($('#pc-val')) { $('#pc-val').value = pcVal; if (pcSq && attiviPC.includes(pcSq)) $('#pc-sq').value = pcSq; if (pcFocus === 'pc-val') $('#pc-val').focus(); }
+}
+
+function palcoFine() {
+    const tutti = st.squadre.flatMap(s => s.acquisti.map(a => ({ ...a, sq: s.nomeSquadra })));
+    const top = [...tutti].sort((a, b) => b.costo - a.costo)[0];
+    const ricca = [...st.squadre].sort((a, b) => b.crediti - a.crediti)[0];
+    const spendacciona = [...st.squadre].sort((a, b) => b.spesi - a.spesi)[0];
+    const incomplete = st.squadre.filter(s => s.slotLiberi > 0);
+    return `<div class="contenuto-palco entra-su" style="text-align:center">
+        <div style="font-size:80px">🏁</div>
+        <h1 class="titolo" style="font-size:64px;margin:0;color:var(--offerta)">${st.modalita === 'riparazione' ? 'Riparazione finita' : 'Asta finita, andate in pace!'}</h1>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:26px 0">
+            ${top ? `<div class="card" style="padding:18px"><div class="etichetta">💎 Il più pagato</div><div class="titolo" style="font-size:24px">${esc(top.nome)}</div><div class="muto">${esc(top.sq)} · <b class="num" style="color:var(--accento)">${top.costo} CR</b></div></div>` : ''}
+            ${spendacciona ? `<div class="card" style="padding:18px"><div class="etichetta">🔥 Spendaccione</div><div class="titolo" style="font-size:24px">${esc(spendacciona.nomeSquadra)}</div><div class="muto">${spendacciona.spesi} CR spesi</div></div>` : ''}
+            ${ricca ? `<div class="card" style="padding:18px"><div class="etichetta">🐷 Salvadanaio</div><div class="titolo" style="font-size:24px">${esc(ricca.nomeSquadra)}</div><div class="muto">${ricca.crediti} CR rimasti</div></div>` : ''}
+        </div>
+        ${incomplete.length ? `<p style="color:var(--oro)">⚠️ Rose incomplete: ${incomplete.map(s => esc(s.nomeSquadra) + ' (' + s.slotLiberi + ')').join(', ')}</p>` : ''}
+        <div class="comandi-master">
+            <button class="btn oro" data-az="pagella">📸 Pagella</button>
+            <button class="btn" data-az="storico">📚 Storico</button>
+            <button class="btn primario" data-az="excel">📊 Scarica Excel</button>
+            <button class="btn" data-az="stampa">🖨 Stampa rose</button>
+            <button class="btn" data-az="csv">📤 CSV Leghe Fantacalcio</button>
+            <button class="btn" data-az="json">💾 Backup JSON</button>
+            <button class="btn" data-az="riapri">🔓 Riapri asta</button>
+            <button class="btn" data-az="riparazione">🔧 Asta di riparazione</button>
+        </div>
+    </div>`;
+}
+
+// ---------- ANNUNCI (flash) ----------
+function gestisciFlash() {
+    const f = st.flash;
+    if (!f || f.id === prec.flash) return;
+    const primo = prec.flash === null; prec.flash = f.id;
+    if (primo) return; // non riproporre all'apertura della pagina
+    if (f.tipo === 'aggiudicato' || f.tipo === 'terzo') {
+        $('#annuncio') && $('#annuncio').remove();
+        const d = document.createElement('div'); d.id = 'annuncio';
+        d.innerHTML = `<div><div class="timbro" style="font-size:64px;display:inline-block">Aggiudicato!</div>
+            <div class="g titolo"><span class="ruolo ${f.ruolo}" style="vertical-align:middle;height:44px;min-width:44px;font-size:26px">${f.ruolo}</span> ${esc(f.giocatore)}</div>
+            <div class="a">a <b>${esc(f.squadra)}</b></div><div class="p num">${f.costo} CR</div></div>`;
+        $('#palco').appendChild(d);
+        suoni.aggiudicato(); coriandoli();
+        annuncia(f.costo === 0 ? `${f.giocatore} va a ${f.squadra} a zero crediti` : `Aggiudicato! ${f.giocatore} a ${f.squadra} per ${f.costo} crediti`);
+        setTimeout(() => d.remove(), 3600);
+    } else if (f.tipo === 'fase') {
+        suoni.fase(); intermezzo(f.msg, f.ruolo ? COLORI_RUOLI[f.ruolo] : null, 70); annuncia(f.msg);
+    } else if (f.tipo === 'fine') {
+        suoni.aggiudicato(); coriandoli(4000, 260); intermezzo('Asta conclusa!', 'var(--offerta)', 80); annuncia('Asta conclusa! Andate in pace.');
+    } else if (f.tipo === 'scambio') {
+        suoni.fase(); intermezzo('🔄 Scambio!', 'var(--C)', 70); toast(f.msg, 'ok'); annuncia(`Scambio tra ${f.da} e ${f.a}!`);
+    }
+}
+
+// ---------- TIMER (animazione continua) ----------
+let ultimoSec = null;
+(function ciclo() {
+    if (st && st.fase === 'asta' && st.asta) {
+        const sec = aggiornaAnello($('#a-turno .anello'), st.asta, st.config.timer, st.inPausa);
+        if (sec !== null && sec !== ultimoSec && sec <= 5 && sec > 0 && !st.inPausa && timerAttivo(st.asta)) suoni.tick();
+        ultimoSec = sec;
+        const auto = $('#a-auto');
+        if (auto) auto.textContent = st.asta.autoConfermaAlle && !st.inPausa ? `Conferma automatica tra ${Math.max(0, Math.ceil((st.asta.autoConfermaAlle - adesso()) / 1000))}s` : '';
+    }
+    requestAnimationFrame(ciclo);
+})();
+
+// ---------- AZIONI ----------
+document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-az]'); if (!b) {
+        const sv = e.target.closest('[data-svincoli]'); if (sv) apriSvincoli(sv.dataset.svincoli);
+        return;
+    }
+    const az = b.dataset.az;
+    switch (az) {
+        case 'listone': $('#file-listone').click(); break;
+        case 'avvia': if (confirm(`Iniziare l'asta con ${st.squadre.length} squadre?\nOrdine: ${st.ordine.join(' → ')}`)) M('avvia'); break;
+        case 'mescola': M('mescola_ordine'); break;
+        case 'aggiungi': { const n = prompt('Nome della squadra da aggiungere:'); if (n) M('aggiungi_squadra', n); break; }
+        case 'riparazione': chiudiModale(); apriRiparazione(); break;
+        case 'impostazioni': apriImpostazioni(); break;
+        case 'chiudi_svincoli': if (confirm('Chiudere gli svincoli? I giocatori selezionati verranno liberati e rimborsati.')) M('chiudi_svincoli'); break;
+        case 'salta': if (confirm(`Saltare il turno di ${st.turnoDi}?`)) M('salta_turno'); break;
+        case 'conferma': M('conferma'); break;
+        case 'aggiudica_ora': if (confirm(`Chiudere subito l'asta e dare il giocatore a ${st.asta.vincente} per ${st.asta.offerta}?`)) M('aggiudica_ora'); break;
+        case 'annulla_chiamata': if (confirm('Annullare questa chiamata? Il giocatore torna libero e chi ha chiamato richiama.')) M('annulla_chiamata'); break;
+        case 'riapri': M('riapri'); break;
+        case 'concludi': if (confirm('Chiudere definitivamente l\'asta?')) M('concludi'); chiudiModale(); break;
+        case 'excel': case 'csv': case 'json': esporta({ excel: 'excel', csv: 'csv_leghe', json: 'json' }[az]); break;
+        case 'stampa': stampaRose(); break;
+        case 'bot': M('aggiungi_bot'); break;
+        case 'pagella': chiudiModale(); apriPagella(); break;
+        case 'storico': chiudiModale(); apriStorico(); break;
+        case 'scambi': chiudiModale(); apriScambi(); break;
+        case 'chiama_per': apriChiamaPer(); break;
+        case 'passa_per': if (confirm(`Far passare ${st.turnoDi}?`)) M('per_conto', { squadra: st.turnoDi, azione: 'passa' }); break;
+        case 'pc_offri': { const n = $('#pc-sq').value, v = +$('#pc-val').value; if (!v) return toast('Scrivi l\'offerta', 'errore'); const r = await M('per_conto', { squadra: n, azione: st.asta.tipo === 'busta' ? 'busta' : 'rilancio', dati: v }); if (r.ok) $('#pc-val').value = ''; break; }
+        case 'pc_lascia': { const n = $('#pc-sq').value; if (confirm(`${n} lascia?`)) M('per_conto', { squadra: n, azione: 'lascio' }); break; }
+        case 'schermo': window.open(`/tabellone.html?lega=${encodeURIComponent(LID)}&schermo=1`, '_blank'); break;
+        case 'importa': $('#file-backup').click(); break;
+        case 'reset': {
+            const tieni = confirm('NUOVA ASTA: vuoi tenere le stesse squadre (svuotando le rose)?\n\nOK = tieni le squadre\nAnnulla = scegli dopo se cancellare tutto');
+            if (tieni) { M('reset', { tieniSquadre: true }); chiudiModale(); }
+            else if (confirm('⚠️ Cancellare TUTTO (squadre, rose, crediti)?\nUn backup viene salvato comunque nella cartella dati/backup.')) { M('reset', { tieniSquadre: false }); chiudiModale(); }
+            break;
+        }
+    }
+});
+$('#b-pausa').onclick = () => M('pausa');
+$('#b-riprendi').onclick = () => M('pausa');
+$('#b-annulla').onclick = () => { if (st.annulla && confirm('Annullare l\'ultima azione?\n\n' + st.annulla)) M('annulla_ultima'); };
+$('#b-collega').onclick = apriCollega;
+$('#b-strumenti').onclick = apriStrumenti;
+$('#b-impostazioni').onclick = apriImpostazioni;
+$('#b-scambi').onclick = apriScambi;
+voceAttiva = localStorage.getItem('voce') === '1';
+$('#b-voce').onclick = () => { voceAttiva = !voceAttiva; localStorage.setItem('voce', voceAttiva ? '1' : '0'); $('#b-voce').textContent = voceAttiva ? '🗣️' : '🤐'; if (voceAttiva) annuncia('Voce del banditore attiva'); };
+$('#b-audio').onclick = () => { audioAttivo = !audioAttivo; $('#b-audio').textContent = audioAttivo ? '🔊' : '🔇'; };
+$('#b-schermo').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => { });
+document.addEventListener('keydown', e => {
+    if (e.target.matches('input, select, textarea')) return;
+    if (e.key === ' ' && st && st.fase !== 'setup') { e.preventDefault(); M('pausa'); }
+    if (e.key === 'Enter' && st && st.asta && st.asta.conclusa && !$('.modale-sfondo')) M('conferma');
+    if (e.key === 'Escape') chiudiModale();
+});
+
+$('#file-listone').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const buf = await f.arrayBuffer();
+    const r = await M('carica_listone', { file: buf, nome: f.name });
+    if (r.ok) toast(`Listone caricato: ${r.n} giocatori` + (r.ceduti && r.ceduti.length ? ` · ${r.ceduti.length} non più in lista` : ''), 'ok');
+    e.target.value = '';
+};
+$('#file-backup').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+        const dati = JSON.parse(await f.text());
+        if (confirm('Importare questo backup? Lo stato attuale viene sostituito (puoi annullare con ↩).')) {
+            const r = await M('importa_backup', dati); if (r.ok) { toast('Backup importato', 'ok'); chiudiModale(); }
+        }
+    } catch (err) { toast('File non valido', 'errore'); }
+    e.target.value = '';
+};
+async function esporta(tipo) {
+    const r = await new Promise(res => socket.emit('esporta', tipo, res));
+    if (r.ok) { scaricaBase64(r.nome, r.mime, r.base64); toast('Scaricato ' + r.nome, 'ok'); } else toast(r.errore, 'errore');
+}
+
+// ---------- MODALI ----------
+function modale(html, larghezza = 640) {
+    chiudiModale();
+    const s = document.createElement('div'); s.className = 'modale-sfondo';
+    s.innerHTML = `<div class="modale card scroll-sottile" style="width:min(${larghezza}px,100%)">${html}</div>`;
+    s.addEventListener('mousedown', e => { if (e.target === s) chiudiModale(); });
+    document.body.appendChild(s);
+    return $('.modale', s);
+}
+function chiudiModale() { $$('.modale-sfondo').forEach(m => m.remove()); modaleSquadra = null; }
+
+function apriCollega() {
+    const lista = (info && info.indirizzi) || [];
+    const url = urlTelefoni();
+    const m = modale(`<h2 class="titolo">📱 Collega gli smartphone</h2>
+        <div style="display:grid;grid-template-columns:260px 1fr;gap:20px;align-items:center">
+            <div class="qr-box" style="width:260px;height:260px;margin:0"><img src="/api/qr.svg?u=${encodeURIComponent(url)}"></div>
+            <div>
+                <p style="margin-top:0">Inquadra il QR con la fotocamera oppure scrivi nel browser:</p>
+                <div class="url" style="text-align:left;font-size:24px">${esc(url)}</div>
+                ${lista.slice(1).map(i => `<div class="muto" style="font-size:13px;margin-top:4px">oppure ${esc(i.url)} <span class="muto">(${esc(i.nome)})</span></div>`).join('')}
+                <p class="muto" style="font-size:13px">I telefoni devono essere sulla <b>stessa Wi-Fi</b> di questo PC. Da fuori casa usa ngrok (vedi LEGGIMI) e incolla qui l'indirizzo che ti dà:</p>
+                <div style="display:flex;gap:6px"><input class="campo" id="c-pub" placeholder="https://....ngrok-free.app" value="${esc(localStorage.getItem(K('urlPubblico')) || '')}"><button class="btn" id="c-pub-ok">Usa</button></div>
+                <p class="muto" style="font-size:13px">Una volta aperta, dal menu del browser scegli <b>"Aggiungi a schermata Home"</b>: diventa un'app.</p>
+                <div class="card" style="padding:12px;margin-top:10px"><span class="etichetta">Co-Master da un altro PC/tablet</span>apri <b>${esc(location.origin)}/tabellone.html?lega=${esc(LID)}</b> · PIN <b class="num" style="font-size:22px;letter-spacing:.2em">${esc(pinMaster || '—')}</b>${LID !== 'principale' ? `<br><span class="muto">Codice lega per i telefoni: <b class="num" style="font-size:20px;color:var(--accento)">${esc(LID)}</b></span>` : ''}</div>
+            </div>
+        </div>
+        <div style="text-align:right;margin-top:16px"><button class="btn" onclick="chiudiModale()">Chiudi</button></div>`, 760);
+    $('#c-pub-ok', m).onclick = () => {
+        const v = $('#c-pub').value.trim();
+        if (v && !/^https?:\/\//.test(v)) return toast('L\'indirizzo deve iniziare con https://', 'errore');
+        v ? localStorage.setItem(K('urlPubblico'), v) : localStorage.removeItem(K('urlPubblico'));
+        apriCollega(); render();
+    };
+}
+
+function apriStrumenti() {
+    const f = st.fase;
+    modale(`<h2 class="titolo">🧰 Strumenti</h2>
+        <div class="sezione-t">Esporta</div>
+        <div class="strumenti-grid">
+            <button class="btn" data-az="excel">📊 Excel (rose + riepilogo)</button>
+            <button class="btn" data-az="stampa">🖨 Stampa / PDF rose</button>
+            <button class="btn" data-az="csv" title="Formato squadra,id,costo con separatore $,$,$ — verifica che la tua piattaforma lo accetti">📤 CSV Leghe Fantacalcio</button>
+            <button class="btn" data-az="json">💾 Backup completo (JSON)</button>
+        </div>
+        <div class="sezione-t">Extra</div>
+        <div class="strumenti-grid">
+            <button class="btn" data-az="pagella">📸 Pagella dell'asta</button>
+            <button class="btn" data-az="storico">📚 Storico e albo d'oro</button>
+            <button class="btn" data-az="scambi">🔄 Scambi</button>
+            <button class="btn" data-az="bot">🤖 Aggiungi bot (prova)</button>
+            <button class="btn" data-az="schermo" title="Apri in un'altra finestra la versione senza comandi, da mettere sul proiettore">📺 Schermo per proiettore</button>
+            <a class="btn" href="/index.html" style="text-decoration:none">🗂️ Leghe (crea / cambia)</a>
+        </div>
+        <div class="sezione-t">Importa</div>
+        <div class="strumenti-grid">
+            <button class="btn" data-az="listone">📊 Carica listone (.xlsx/.csv)</button>
+            <button class="btn" data-az="importa">📥 Importa backup JSON</button>
+        </div>
+        <div class="sezione-t">Gestione asta</div>
+        <div class="strumenti-grid">
+            <button class="btn" data-az="aggiungi">➕ Aggiungi squadra</button>
+            <button class="btn" data-az="mescola" ${f === 'asta' ? 'disabled' : ''}>🎲 Sorteggia ordine</button>
+            <button class="btn" data-az="salta" ${f !== 'chiamata' ? 'disabled' : ''}>⏭ Salta turno di chiamata</button>
+            <button class="btn" data-az="riapri" ${f !== 'fine' ? 'disabled' : ''}>🔓 Riapri asta</button>
+            <button class="btn" data-az="concludi" ${!['chiamata', 'fine'].includes(f) ? 'disabled' : ''}>🏁 Chiudi asta</button>
+            <button class="btn" data-az="riparazione" ${f === 'asta' ? 'disabled' : ''}>🔧 Avvia asta di riparazione</button>
+        </div>
+        <div class="sezione-t">Zona pericolosa</div>
+        <div class="strumenti-grid"><button class="btn pericolo" data-az="reset">💣 Nuova asta / azzera</button></div>
+        <p class="muto" style="font-size:12.5px">Lo stato si salva da solo a ogni azione in <b>dati/stato.json</b>; ad ogni acquisto viene fatto anche un backup in <b>dati/backup</b>. Se il PC si spegne, riavvia il server e ritrovi tutto.</p>
+        <div style="text-align:right"><button class="btn" onclick="chiudiModale()">Chiudi</button></div>`);
+}
+
+function apriImpostazioni() {
+    const c = st.config, inizio = st.fase === 'setup';
+    const chk = (id, v, titolo, desc) => `<label class="interruttore"><span><b>${titolo}</b><br><span class="muto" style="font-size:13px">${desc}</span></span><input type="checkbox" id="${id}" ${v ? 'checked' : ''}></label>`;
+    const num = (id, v, etich, extra = '') => `<div><label>${etich}</label><input class="campo num" id="${id}" type="number" value="${v}" ${extra}></div>`;
+    const m = modale(`<h2 class="titolo">⚙️ Regole e impostazioni</h2>
+        <div class="form-grid">
+            <div><label>Nome lega</label><input class="campo" id="i-nome" value="${esc(c.nomeLega)}"></div>
+            <div><label>Stagione</label><input class="campo" id="i-stagione" value="${esc(c.stagione)}"></div>
+            ${num('i-crediti', c.crediti, 'Crediti iniziali' + (inizio ? '' : ' (bloccato)'), inizio ? '' : 'disabled')}
+            <div><label>Rosa P / D / C / A ${inizio ? '' : '(bloccato)'}</label><div style="display:flex;gap:6px">${RUOLI.map(r => `<input class="campo num" id="i-lim-${r}" type="number" min="1" max="15" value="${c.limiti[r]}" ${inizio ? '' : 'disabled'} style="padding:12px 6px;text-align:center">`).join('')}</div></div>
+        </div>
+        <div class="sezione-t">Tipo d'asta</div>
+        <div class="form-grid">
+            <div><label>Come si rilancia</label><select class="campo" id="i-tipo">
+                <option value="turni" ${c.tipoAsta === 'turni' ? 'selected' : ''}>A turni (uno alla volta)</option>
+                <option value="libero" ${c.tipoAsta === 'libero' ? 'selected' : ''}>Rilancio libero (chiunque, quando vuole)</option>
+                <option value="busta" ${c.tipoAsta === 'busta' ? 'selected' : ''}>Busta chiusa (offerte segrete)</option></select></div>
+            ${num('i-timer', c.timer, 'A turni: secondi per rilanciare', 'min="5" max="600"')}
+            ${num('i-timeroff', c.timerOffline, 'A turni: secondi se offline', 'min="5" max="120"')}
+            ${num('i-timerlib', c.timerLibero, 'Libero: secondi dall\'ultima offerta', 'min="5" max="120"')}
+            ${num('i-timerbus', c.timerBusta, 'Busta: secondi per consegnare', 'min="10" max="300"')}
+        </div>
+        ${chk('i-chiamlib', c.chiamataLibera, 'Chiamata libera', 'Si chiama qualsiasi ruolo, senza fare prima tutti i portieri, poi i difensori...')}
+        <div class="sezione-t">Regole della lega</div>
+        ${chk('i-base', c.baseDaQuotazione, 'Base d\'asta = quotazione', 'Chi chiama deve offrire almeno la quotazione del giocatore (altrimenti si parte da 1)')}
+        ${chk('i-terzo', c.terzoPortiere, 'Regola del terzo portiere', 'Chi prende 2 portieri della stessa squadra può avere il terzo a 0')}
+        <div class="form-grid" style="margin-top:10px">
+            ${num('i-maxsq', c.maxStessaSquadra, 'Max giocatori stessa squadra Serie A (0 = no)', 'min="0" max="10"')}
+            <div><label>Tetto crediti per reparto P/D/C/A (0 = no)</label><div style="display:flex;gap:6px">${RUOLI.map(r => `<input class="campo num" id="i-tetto-${r}" type="number" min="0" value="${c.tettoReparto[r] || 0}" style="padding:12px 6px;text-align:center">`).join('')}</div></div>
+        </div>
+        ${chk('i-mantra', c.mantra, 'Mostra ruoli Mantra', 'Visualizza i ruoli Mantra (es. Dc, M, T) nelle schede e nei filtri. I limiti di rosa restano per P/D/C/A.')}
+        <div class="sezione-t">Durante la serata</div>
+        <label class="interruttore"><span><b>Conferma automatica</b><br><span class="muto" style="font-size:13px">Quando nessuno rilancia, il giocatore viene assegnato da solo dopo qualche secondo</span></span><span style="display:flex;gap:8px;align-items:center"><input class="campo num" id="i-secauto" type="number" min="2" max="30" value="${c.secondiConfermaAuto}" style="width:70px;padding:6px">s<input type="checkbox" id="i-auto" ${c.confermaAutomatica ? 'checked' : ''}></span></label>
+        ${chk('i-reaz', c.reazioni, 'Reazioni', 'I partecipanti possono mandare emoji che volano sul tabellone')}
+        ${chk('i-scambi', c.scambiAttivi, 'Scambi tra squadre', 'Le squadre possono proporsi scambi di giocatori e crediti dal telefono')}
+        ${chk('i-scambiok', c.scambiApprovazione, 'Scambi approvati dal Master', 'Uno scambio accettato diventa effettivo solo dopo il tuo OK')}
+        <div class="sezione-t">PIN Master</div>
+        <div style="display:flex;gap:8px"><input class="campo num" id="i-pin" placeholder="Nuovo PIN (4-8 cifre)" inputmode="numeric"><button class="btn" id="i-pin-ok">Cambia PIN</button></div>
+        <p class="muto" style="font-size:12.5px">PIN attuale: <b>${esc(pinMaster || '—')}</b>. Serve per aprire il tabellone da un altro dispositivo (co-Master).</p>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;position:sticky;bottom:-22px;background:var(--bg2);padding:10px 0"><button class="btn" onclick="chiudiModale()">Annulla</button><button class="btn primario" id="i-salva">Salva</button></div>`, 720);
+    $('#i-salva', m).onclick = async () => {
+        const v = id => +$('#' + id).value, k = id => $('#' + id).checked;
+        const dati = { nomeLega: $('#i-nome').value, stagione: $('#i-stagione').value, tipoAsta: $('#i-tipo').value, timer: v('i-timer'), timerOffline: v('i-timeroff'), timerLibero: v('i-timerlib'), timerBusta: v('i-timerbus'),
+            chiamataLibera: k('i-chiamlib'), baseDaQuotazione: k('i-base'), terzoPortiere: k('i-terzo'), maxStessaSquadra: v('i-maxsq'), tettoReparto: Object.fromEntries(RUOLI.map(r => [r, v('i-tetto-' + r)])),
+            mantra: k('i-mantra'), confermaAutomatica: k('i-auto'), secondiConfermaAuto: v('i-secauto'), reazioni: k('i-reaz'), scambiAttivi: k('i-scambi'), scambiApprovazione: k('i-scambiok') };
+        if (inizio) { dati.crediti = v('i-crediti'); dati.limiti = Object.fromEntries(RUOLI.map(r => [r, v('i-lim-' + r)])); }
+        const r = await M('config', dati); if (r.ok) { toast('Impostazioni salvate', 'ok'); chiudiModale(); }
+    };
+    $('#i-pin-ok', m).onclick = async () => { const p = $('#i-pin').value.trim(); const r = await M('cambia_pin', p); if (r.ok) { pinMaster = p; localStorage.setItem(K('pinMaster'), p); toast('PIN cambiato', 'ok'); chiudiModale(); } };
+}
+
+// ---------- PAGELLA ----------
+function apriPagella() {
+    const p = calcolaPagella(st, mappaListone);
+    const m = modale(`<h2 class="titolo">📸 Pagella dell'asta</h2>
+        <p class="muto" style="margin-top:0;font-size:13px">Voti calcolati confrontando quanto ha speso ogni squadra con il valore stimato (FVM) dei giocatori presi, più la titolarità media.</p>
+        ${p.squadre.map((s, i) => `<div class="riga-pag"><span class="voto" style="background:${coloreVoto(s.voto)}">${String(s.voto).replace('.', ',')}</span>
+            <div style="flex:1;min-width:0"><b>${i + 1}. ${esc(nomeConStemma(s.nome))}</b><div class="muto" style="font-size:13px">${esc(s.giudizio)}</div>
+            <div style="font-size:12.5px;margin-top:3px">${s.spesi} CR spesi · valore ~${s.valore}${s.affare ? ` · 💎 ${esc(s.affare.nome)} (${s.affare.costo})` : ''}${s.pacco ? ` · 📦 ${esc(s.pacco.nome)} (${s.pacco.costo})` : ''}</div></div>
+            <button class="btn piccolo" data-pag="${esc(s.nome)}">🖼️</button></div>`).join('')}
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button class="btn" onclick="chiudiModale()">Chiudi</button><button class="btn oro" id="pg-tutta">🖼️ Scarica immagine della lega</button></div>`, 720);
+    $('#pg-tutta', m).onclick = () => condividiCanvas(disegnaPagellaLega(st, p), `Pagella_${st.config.nomeLega.replace(/\W+/g, '_')}.png`, 'Pagella dell\'asta');
+    m.addEventListener('click', e => { const b = e.target.closest('[data-pag]'); if (!b) return; const sq = p.squadre.find(x => x.nome === b.dataset.pag); condividiCanvas(disegnaPagellaSquadra(st, sq), `Pagella_${sq.nome.replace(/\W+/g, '_')}.png`, 'Pagella ' + sq.nome); });
+}
+
+// ---------- STORICO ----------
+function apriStorico() {
+    const arch = st.archivio || [], albo = st.albo || {};
+    const stagioni = [...new Set(arch.map(v => v.stagione).concat(Object.keys(albo)))].sort();
+    const totali = {}; arch.forEach(v => v.squadre.forEach(s => { totali[s.nome] = (totali[s.nome] || 0) + s.spesi; }));
+    const pacchi = arch.flatMap(v => v.top.map(t => ({ ...t, stagione: v.stagione, modalita: v.modalita }))).sort((a, b) => b.costo - a.costo).slice(0, 10);
+    const titoli = {}; Object.values(albo).forEach(n => titoli[n] = (titoli[n] || 0) + 1);
+    const m = modale(`<h2 class="titolo">📚 Storico della lega</h2>
+        <div class="sezione-t">🏆 Albo d'oro</div>
+        ${stagioni.length ? stagioni.map(sg => { const v = arch.filter(x => x.stagione === sg); const nomi = [...new Set(v.flatMap(x => x.squadre.map(s => s.nome)).concat(st.squadre.map(s => s.nomeSquadra)))];
+            return `<div class="riga-rosa"><b style="width:90px">${esc(sg)}</b><span class="n">${albo[sg] ? '🏆 <b>' + esc(albo[sg]) + '</b>' : '<span class="muto">campione non ancora indicato</span>'}</span>
+            <select class="campo" data-campione="${esc(sg)}" style="width:200px;padding:6px"><option value="">— scegli campione —</option>${nomi.map(n => `<option ${albo[sg] === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>`; }).join('') : '<p class="muto">Nessuna stagione archiviata: le aste concluse vengono salvate qui in automatico.</p>'}
+        ${Object.keys(titoli).length ? `<p>${Object.entries(titoli).sort((a, b) => b[1] - a[1]).map(([n, k]) => `<span class="chip">🏆 ${esc(n)} × ${k}</span>`).join(' ')}</p>` : ''}
+        <div class="sezione-t">💸 Chi ha speso di più (tutte le aste)</div>
+        ${Object.entries(totali).sort((a, b) => b[1] - a[1]).map(([n, t]) => `<div class="riga-rosa"><span class="n">${esc(n)}</span><b class="num">${t} CR</b></div>`).join('') || '<p class="muto">—</p>'}
+        <div class="sezione-t">📦 I 10 acquisti più cari di sempre</div>
+        ${pacchi.map(t => `<div class="riga-rosa"><span class="ruolo ${t.ruolo}" style="min-width:26px;height:26px;font-size:14px">${t.ruolo}</span><span class="n">${esc(t.nome)} <span class="muto">${esc(t.squadra)} · ${esc(t.stagione)}${t.modalita === 'riparazione' ? ' (rip.)' : ''}</span></span><b class="num">${t.costo}</b></div>`).join('') || '<p class="muto">—</p>'}
+        <div class="sezione-t">Aste archiviate</div>
+        ${arch.map(v => `<div class="riga-rosa"><span class="n"><b>${esc(v.stagione)}</b> · ${v.modalita === 'riparazione' ? 'riparazione' : 'asta estiva'} · ${new Date(v.data).toLocaleDateString('it-IT')}</span><span class="muto">${v.squadre.length} squadre</span></div>`).join('') || '<p class="muto">—</p>'}
+        <div style="display:flex;justify-content:space-between;gap:8px;margin-top:16px"><button class="btn" id="st-arch">💾 Salva ora la stagione in corso</button><button class="btn" onclick="chiudiModale()">Chiudi</button></div>`, 720);
+    m.addEventListener('change', async e => { const sel = e.target.closest('[data-campione]'); if (sel) { await M('campione', { stagione: sel.dataset.campione, squadra: sel.value }); setTimeout(apriStorico, 250); } });
+    $('#st-arch', m).onclick = async () => { const r = await M('archivia_ora'); if (r.ok) { toast('Stagione salvata', 'ok'); setTimeout(apriStorico, 250); } };
+}
+
+// ---------- SCAMBI ----------
+function apriScambi() {
+    const lista = [...(st.scambi || [])].reverse();
+    const etich = { proposto: 'in attesa della risposta', attesa_master: '⏳ da approvare', fatto: '✅ fatto', rifiutato: '🙅 rifiutato', annullato: 'annullato' };
+    const desc = x => `<b>${esc(x.da)}</b> dà ${esc((x.nomiDai || []).join(', ') || 'nessuno')}${x.crediti > 0 ? ` + ${x.crediti} CR` : ''} ⇄ <b>${esc(x.a)}</b> dà ${esc((x.nomiRicevi || []).join(', ') || 'nessuno')}${x.crediti < 0 ? ` + ${-x.crediti} CR` : ''}`;
+    const m = modale(`<h2 class="titolo">🔄 Scambi</h2>
+        <p class="muto" style="margin-top:0;font-size:13px">Le squadre propongono gli scambi dal telefono (scheda Lega). ${st.config.scambiApprovazione ? 'Ogni scambio accettato aspetta il tuo OK.' : 'Puoi attivare l\'approvazione del Master in ⚙️.'}</p>
+        ${lista.map(x => `<div class="riga-rosa" style="align-items:flex-start"><span class="n" style="font-size:14px">${desc(x)}<div class="muto" style="font-size:12px">${etich[x.stato] || x.stato} · ${new Date(x.quando).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}</div></span>
+            ${x.stato === 'attesa_master' ? `<button class="btn piccolo verde" data-scok="${x.id}">Approva</button><button class="btn piccolo pericolo" data-scno="${x.id}">Blocca</button>` : ''}</div>`).join('') || '<p class="muto">Nessuno scambio per ora.</p>'}
+        <div style="text-align:right;margin-top:14px"><button class="btn" onclick="chiudiModale()">Chiudi</button></div>`, 720);
+    m.addEventListener('click', async e => {
+        const ok = e.target.closest('[data-scok]'), no = e.target.closest('[data-scno]');
+        if (ok || no) { const r = await M('scambio_approva', { id: +(ok || no).dataset[ok ? 'scok' : 'scno'], ok: !!ok }); if (r.ok) setTimeout(apriScambi, 250); }
+    });
+}
+
+// ---------- CHIAMA AL POSTO DI ----------
+function apriChiamaPer() {
+    const n = st.turnoDi; if (!n) return;
+    const sq = st.squadre.find(x => x.nomeSquadra === n);
+    const m = modale(`<h2 class="titolo">🎙️ Chiama al posto di ${esc(n)}</h2>
+        <div style="display:flex;gap:8px"><input class="campo" id="cp-cerca" placeholder="Cerca giocatore libero..." autocomplete="off"><input class="campo num" id="cp-off" type="number" placeholder="Offerta" style="width:120px"><button class="btn verde" id="cp-ok">Chiama</button></div>
+        <div class="lista-ricerca scroll-sottile" id="cp-ris"></div>
+        <div style="text-align:right;margin-top:14px"><button class="btn" onclick="chiudiModale()">Annulla</button></div>`);
+    let scelto = null;
+    const cerca = () => {
+        const q = normalizza($('#cp-cerca').value.trim()); const p = presi();
+        const ris = listone.filter(g => !p.has(String(g.Id)) && (st.chiamataLibera ? sq.slot[g.Ruolo] < st.config.limiti[g.Ruolo] : g.Ruolo === st.faseRuolo) && (!q || normalizza(g.Nome).includes(q) || normalizza(g.Squadra).includes(q))).sort((a, b) => b.Quotazione - a.Quotazione).slice(0, 40);
+        $('#cp-ris').innerHTML = ris.map(g => `<div data-cp="${esc(g.Id)}" class="${scelto && scelto.Id === g.Id ? 'sel' : ''}"><span class="ruolo ${g.Ruolo}" style="min-width:24px;height:24px;font-size:13px">${g.Ruolo}</span><b>${esc(g.Nome)}</b><span class="muto">${esc(g.Squadra)} · Qt ${g.Quotazione}</span></div>`).join('') || '<div class="muto">Nessuno</div>';
+    };
+    cerca();
+    $('#cp-cerca', m).addEventListener('input', cerca);
+    $('#cp-ris', m).addEventListener('click', e => { const d = e.target.closest('[data-cp]'); if (!d) return; scelto = mappaListone.get(d.dataset.cp); $('#cp-off').value = st.config.baseDaQuotazione ? scelto.Quotazione : 1; cerca(); });
+    $('#cp-ok', m).onclick = async () => { if (!scelto) return toast('Scegli un giocatore', 'errore'); const r = await M('per_conto', { squadra: n, azione: 'chiama', dati: { id: scelto.Id, offerta: $('#cp-off').value } }); if (r.ok) chiudiModale(); };
+}
+
+function apriRiparazione() {
+    const opz = [['meta', 'Metà del prezzo pagato'], ['costo', 'Tutto il prezzo pagato'], ['quotazione', 'Quotazione attuale del listone'], ['max', 'Il maggiore tra prezzo e quotazione'], ['zero', 'Nessun rimborso']];
+    const sel = (id, def) => `<select class="campo" id="${id}">${opz.map(([v, t]) => `<option value="${v}" ${v === def ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+    const m = modale(`<h2 class="titolo">🔧 Asta di riparazione</h2>
+        <p class="muto" style="margin-top:0">Funziona così: <b>1)</b> ogni squadra sceglie dal telefono chi svincolare e riceve il rimborso; <b>2)</b> si chiama a turno <b>qualsiasi ruolo</b> in cui si ha posto, con i crediti rimasti; <b>3)</b> chi non vuole chiamare passa, e quando passano tutti di fila l'asta finisce.</p>
+        <ol class="muto" style="font-size:13.5px;padding-left:18px">
+            <li>Se le rose estive non sono già qui, <b>importa il backup JSON</b> dell'asta estiva (Strumenti).</li>
+            <li><b>Carica il listone aggiornato</b> di gennaio: i giocatori andati via dalla Serie A vengono segnati come "fuori lista" ✈️.</li>
+            <li>Ordina le squadre trascinando i box (es. dall'ultima in classifica alla prima).</li>
+        </ol>
+        <div class="form-grid">
+            <div><label>Rimborso per gli svincolati</label>${sel('r-rimb', 'meta')}</div>
+            <div><label>Rimborso per i fuori lista ✈️</label>${sel('r-ced', 'costo')}</div>
+            <div><label>Crediti extra a ogni squadra</label><input class="campo num" type="number" id="r-bonus" value="0" min="0"></div>
+            <div><label>Max svincoli per squadra (0 = liberi)</label><input class="campo num" type="number" id="r-max" value="0" min="0"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;gap:8px;margin-top:18px;flex-wrap:wrap">
+            <div style="display:flex;gap:8px"><button class="btn" data-az="importa">📥 Importa backup</button><button class="btn" data-az="listone">📊 Listone aggiornato</button></div>
+            <div style="display:flex;gap:8px"><button class="btn" onclick="chiudiModale()">Annulla</button><button class="btn primario" id="r-via">Apri gli svincoli</button></div>
+        </div>`, 700);
+    $('#r-via', m).onclick = async () => {
+        const r = await M('avvia_riparazione', { rimborso: $('#r-rimb').value, rimborsoCeduti: $('#r-ced').value, bonusCrediti: +$('#r-bonus').value, maxSvincoli: +$('#r-max').value });
+        if (r.ok) chiudiModale();
+    };
+}
+
+function apriSvincoli(nome) {
+    const s = st.squadre.find(x => x.nomeSquadra === nome); if (!s) return;
+    const scelti = new Set(s.svincoli.map(String));
+    const m = modale(`<h2 class="titolo">✂️ Svincoli di ${esc(nome)}</h2>
+        ${RUOLI.map(r => s.acquisti.filter(a => a.ruolo === r).map(a => `<label class="riga-rosa" style="cursor:pointer"><input type="checkbox" value="${esc(a.id)}" ${scelti.has(String(a.id)) ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--accento)"><span class="ruolo ${a.ruolo}" style="min-width:26px;height:26px;font-size:14px">${a.ruolo}</span><span class="n">${esc(a.nome)} <span class="muto">${esc(a.squadra)}</span>${a.fuoriLista ? ' <span style="color:var(--oro)">✈️ fuori lista</span>' : ''}</span><span class="num muto">pagato ${a.costo}</span></label>`).join('')).join('')}
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="chiudiModale()">Annulla</button><button class="btn primario" id="sv-ok">Salva</button></div>`);
+    $('#sv-ok', m).onclick = async () => { const ids = $$('input[type=checkbox]:checked', m).map(i => i.value); const r = await M('svincoli_squadra', { squadra: nome, ids }); if (r.ok) chiudiModale(); };
+}
+
+// --- modale squadra ---
+function apriSquadra(nome) {
+    modaleSquadra = nome;
+    const s = st.squadre.find(x => x.nomeSquadra === nome); if (!s) { chiudiModale(); return; }
+    if (!$('#modale-sq')) {
+        const m = modale(`<div id="modale-sq"></div>`, 680);
+        modaleSquadra = nome;
+        m.addEventListener('click', clickModaleSquadra);
+        m.addEventListener('input', e => { if (e.target.id === 'ms-cerca') cercaPerAssegna(); });
+    }
+    aggiornaModaleSquadra(true);
+}
+let selAssegna = null;
+function aggiornaModaleSquadra(forza) {
+    const s = st.squadre.find(x => x.nomeSquadra === modaleSquadra); if (!s) { chiudiModale(); return; }
+    const box = $('#modale-sq'); if (!box) return;
+    const attivo = document.activeElement && box.contains(document.activeElement) && document.activeElement.matches('input');
+    if (attivo && !forza) { // non distruggere ciò che il master sta scrivendo: aggiorna solo la rosa
+        const r = $('#ms-rosa'); if (r) r.innerHTML = htmlRosa(s); return;
+    }
+    box.innerHTML = `
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+            <div style="width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-family:var(--font-titoli);font-weight:900;font-size:22px;color:#0a0f1a;background:${coloreSquadra(s.nomeSquadra)}">${esc(iniziali(s.nomeSquadra))}</div>
+            <div style="flex:1;min-width:0"><h2 class="titolo" style="margin:0">${esc(s.nomeSquadra)}</h2><div class="muto" style="font-size:13px"><span class="pallino ${s.online ? 'on' : ''}"></span> ${s.online ? 'online' : 'offline'} · codice segreto <b class="num" style="color:var(--oro);font-size:16px;letter-spacing:.1em">${esc(codici[s.nomeSquadra] || '····')}</b></div></div>
+            <button class="btn piccolo" data-ms="rinomina">✏️ Rinomina</button>
+        </div>
+        <div class="form-grid">
+            <div><label>Crediti</label><div style="display:flex;gap:6px"><input class="campo num" type="number" id="ms-crediti" value="${s.crediti}"><button class="btn" data-ms="crediti">Salva</button></div></div>
+            <div><label>Speso · max puntata</label><div class="num" style="font-size:26px;padding-top:6px">${s.spesi} CR · ${s.maxPuntata}</div></div>
+        </div>
+        <div class="sezione-t">Rosa</div>
+        <div id="ms-rosa">${htmlRosa(s)}</div>
+        <div class="sezione-t">Assegna un giocatore fuori asta</div>
+        <div style="display:flex;gap:8px"><input class="campo" id="ms-cerca" placeholder="Cerca nel listone..." autocomplete="off"><input class="campo num" id="ms-costo" type="number" placeholder="Costo" style="width:110px"><button class="btn verde" data-ms="assegna">Assegna</button></div>
+        <div class="lista-ricerca scroll-sottile nascosto" id="ms-risultati"></div>
+        <div style="display:flex;justify-content:space-between;margin-top:20px"><button class="btn pericolo piccolo" data-ms="elimina">🗑 Elimina squadra</button><button class="btn" onclick="chiudiModale()">Chiudi</button></div>`;
+    selAssegna = null;
+}
+function htmlRosa(s) {
+    return RUOLI.map(r => {
+        const lista = s.acquisti.filter(a => a.ruolo === r);
+        return `<div style="margin-bottom:6px"><b class="col-${r}">${NOMI_RUOLI[r]}</b> <span class="muto">${lista.length}/${st.config.limiti[r]}</span></div>` +
+            lista.map(a => `<div class="riga-rosa"><span class="ruolo ${a.ruolo}" style="min-width:26px;height:26px;font-size:14px">${a.ruolo}</span><span class="n">${esc(a.nome)} <span class="muto">${esc(a.squadra)}</span>${a.fuoriLista ? ' <span style="color:var(--oro)" title="Non più nel listone">✈️</span>' : ''}${a.nota ? ` <span class="chip" style="font-size:11px;padding:1px 6px">${esc(a.nota)}</span>` : ''}</span><b class="num">${a.costo}</b><button class="btn piccolo pericolo" data-ms="rimuovi" data-id="${esc(a.id)}" data-costo="${a.costo}" data-nome="${esc(a.nome)}">✕</button></div>`).join('');
+    }).join('');
+}
+function cercaPerAssegna() {
+    const q = normalizza($('#ms-cerca').value.trim()); const box = $('#ms-risultati');
+    selAssegna = null;
+    if (q.length < 2) { box.classList.add('nascosto'); return; }
+    const p = presi();
+    const ris = listone.filter(g => !p.has(String(g.Id)) && (normalizza(g.Nome).includes(q) || normalizza(g.Squadra).includes(q))).slice(0, 30);
+    box.classList.remove('nascosto');
+    box.innerHTML = ris.map(g => `<div data-ms="scegli" data-id="${esc(g.Id)}"><span class="ruolo ${g.Ruolo}" style="min-width:24px;height:24px;font-size:13px">${g.Ruolo}</span><b>${esc(g.Nome)}</b><span class="muto">${esc(g.Squadra)} · Qt ${g.Quotazione}</span></div>`).join('') || '<div class="muto">Nessun giocatore libero trovato</div>';
+}
+async function clickModaleSquadra(e) {
+    const b = e.target.closest('[data-ms]'); if (!b) return;
+    const nome = modaleSquadra;
+    switch (b.dataset.ms) {
+        case 'crediti': { const r = await M('modifica_crediti', { squadra: nome, crediti: $('#ms-crediti').value }); if (r.ok) toast('Crediti aggiornati', 'ok'); aggiornaModaleSquadra(true); break; }
+        case 'rinomina': { const n = prompt('Nuovo nome:', nome); if (n && n !== nome) { const r = await M('rinomina_squadra', { vecchio: nome, nuovo: n }); if (r.ok) { modaleSquadra = n.trim(); setTimeout(() => apriSquadra(modaleSquadra), 150); } } break; }
+        case 'scegli': { const g = mappaListone.get(b.dataset.id); selAssegna = g; $('#ms-cerca').value = `${g.Nome} (${g.Squadra})`; $('#ms-costo').value = g.Quotazione; $('#ms-risultati').classList.add('nascosto'); $('#ms-costo').focus(); break; }
+        case 'assegna': {
+            if (!selAssegna) return toast('Scegli un giocatore dalla lista', 'errore');
+            const r = await M('assegna_diretta', { squadra: nome, id: selAssegna.Id, costo: $('#ms-costo').value });
+            if (r.ok) { toast(`${selAssegna.Nome} assegnato`, 'ok'); aggiornaModaleSquadra(true); }
+            break;
+        }
+        case 'rimuovi': {
+            const rimb = prompt(`Togliere ${b.dataset.nome} a ${nome}?\nQuanti crediti restituire?`, b.dataset.costo);
+            if (rimb !== null) { const r = await M('rimuovi_giocatore', { squadra: nome, id: b.dataset.id, rimborso: rimb }); if (r.ok) aggiornaModaleSquadra(true); }
+            break;
+        }
+        case 'elimina': if (confirm(`Eliminare ${nome} e liberare tutta la sua rosa?\n(Puoi comunque annullare con ↩)`)) { await M('elimina_squadra', nome); chiudiModale(); } break;
+    }
+}
+
+// ---------- STAMPA ROSE ----------
+function stampaRose() {
+    const w = window.open('', '_blank'); if (!w) return toast('Consenti i popup per stampare', 'errore');
+    const lim = st.config.limiti;
+    w.document.write(`<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Rose ${esc(st.config.nomeLega)}</title><style>
+        body{font-family:system-ui,Segoe UI,sans-serif;margin:24px;color:#111} h1{margin:0 0 4px} .sub{color:#666;margin-bottom:18px}
+        .g{display:grid;grid-template-columns:repeat(2,1fr);gap:16px} .sq{border:1px solid #ccc;border-radius:10px;padding:12px;break-inside:avoid}
+        .sq h2{margin:0 0 4px;font-size:18px;display:flex;justify-content:space-between} table{width:100%;border-collapse:collapse;font-size:12.5px}
+        td{padding:3px 4px;border-bottom:1px solid #eee} td:last-child{text-align:right;font-weight:700} .r{font-weight:800;width:20px}
+        .P{color:#b8860b}.D{color:#138a4b}.C{color:#1f6fd1}.A{color:#c62828} @media print{body{margin:10mm}}
+    </style></head><body><h1>Rose ${esc(st.config.nomeLega)}</h1><div class="sub">${st.modalita === 'riparazione' ? 'Dopo l\'asta di riparazione' : 'Asta'} · ${new Date().toLocaleDateString('it-IT')}</div><div class="g">
+    ${st.squadre.map(s => `<div class="sq"><h2><span>${esc(s.nomeSquadra)}</span><span>${s.crediti} CR</span></h2><table>${RUOLI.map(r => s.acquisti.filter(a => a.ruolo === r).map(a => `<tr><td class="r ${r}">${r}</td><td>${esc(a.nome)}</td><td style="color:#666">${esc(a.squadra)}</td><td>${a.costo}</td></tr>`).join('')).join('')}</table></div>`).join('')}
+    </div><script>setTimeout(()=>print(),300)<\/script></body></html>`);
+    w.document.close();
+}
+</script>
+</body>
+</html>

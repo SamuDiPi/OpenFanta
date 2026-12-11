@@ -1,0 +1,16 @@
+{
+  "name": "asta-fantaschifido",
+  "version": "3.0.0",
+  "description": "App per l'asta del fantacalcio dal vivo: tabellone + smartphone, più leghe, riparazione, notifiche",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  }
+}
