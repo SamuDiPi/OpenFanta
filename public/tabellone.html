@@ -855,9 +855,16 @@ function apriImpostazioni() {
         <div class="form-grid">
             <div><label>Nome lega</label><input class="campo" id="i-nome" value="${esc(c.nomeLega)}"></div>
             <div><label>Stagione</label><input class="campo" id="i-stagione" value="${esc(c.stagione)}"></div>
-            ${num('i-crediti', c.crediti, 'Crediti iniziali' + (inizio ? '' : ' (bloccato)'), inizio ? '' : 'disabled')}
-            <div><label>Rosa P / D / C / A ${inizio ? '' : '(bloccato)'}</label><div style="display:flex;gap:6px">${RUOLI.map(r => `<input class="campo num" id="i-lim-${r}" type="number" min="1" max="15" value="${c.limiti[r]}" ${inizio ? '' : 'disabled'} style="padding:12px 6px;text-align:center">`).join('')}</div></div>
+            ${num('i-crediti', c.crediti, 'Crediti iniziali' + (inizio ? '' : ' (solo riferimento: i crediti delle squadre si cambiano dal loro box)'), 'min="25"')}
+            <div><label>Rosa P / D / C / A</label><div style="display:flex;gap:6px">${RUOLI.map(r => `<input class="campo num" id="i-lim-${r}" type="number" min="1" max="15" value="${c.limiti[r]}" style="padding:12px 6px;text-align:center">`).join('')}</div></div>
         </div>
+        ${st.riparazione ? (() => { const rp = st.riparazione, opz = [['meta', 'Metà del prezzo pagato'], ['costo', 'Tutto il prezzo pagato'], ['quotazione', 'Quotazione attuale del listone'], ['max', 'Il maggiore tra prezzo e quotazione'], ['zero', 'Nessun rimborso']];
+            const sel = (id, v) => `<select class="campo" id="${id}">${opz.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+            return `<div class="sezione-t">Asta di riparazione</div><div class="form-grid">
+                <div><label>Rimborso per gli svincolati</label>${sel('i-rrimb', rp.rimborso)}</div>
+                <div><label>Rimborso per i fuori lista ✈️</label>${sel('i-rced', rp.rimborsoCeduti)}</div>
+                ${num('i-rmax', rp.maxSvincoli || 0, 'Max svincoli per squadra (0 = liberi)', 'min="0"')}
+            </div><p class="muto" style="font-size:12.5px">I rimborsi vengono calcolati quando chiudi gli svincoli. I crediti extra già dati si correggono dal box di ogni squadra.</p>`; })() : ''}
         <div class="sezione-t">Tipo d'asta</div>
         <div class="form-grid">
             <div><label>Come si rilancia</label><select class="campo" id="i-tipo">
@@ -893,7 +900,8 @@ function apriImpostazioni() {
         const dati = { nomeLega: $('#i-nome').value, stagione: $('#i-stagione').value, tipoAsta: $('#i-tipo').value, timer: v('i-timer'), timerOffline: v('i-timeroff'), timerLibero: v('i-timerlib'), timerBusta: v('i-timerbus'),
             chiamataLibera: k('i-chiamlib'), baseDaQuotazione: k('i-base'), terzoPortiere: k('i-terzo'), maxStessaSquadra: v('i-maxsq'), tettoReparto: Object.fromEntries(RUOLI.map(r => [r, v('i-tetto-' + r)])),
             mantra: k('i-mantra'), confermaAutomatica: k('i-auto'), secondiConfermaAuto: v('i-secauto'), reazioni: k('i-reaz'), scambiAttivi: k('i-scambi'), scambiApprovazione: k('i-scambiok'), codiceAccesso: k('i-codice') };
-        if (inizio) { dati.crediti = v('i-crediti'); dati.limiti = Object.fromEntries(RUOLI.map(r => [r, v('i-lim-' + r)])); }
+        dati.crediti = v('i-crediti'); dati.limiti = Object.fromEntries(RUOLI.map(r => [r, v('i-lim-' + r)]));
+        if (st.riparazione) { const rr = await M('regole_riparazione', { rimborso: $('#i-rrimb').value, rimborsoCeduti: $('#i-rced').value, maxSvincoli: v('i-rmax') }); if (!rr.ok) return; }
         const r = await M('config', dati); if (r.ok) { toast('Impostazioni salvate', 'ok'); chiudiModale(); }
     };
     $('#i-pin-ok', m).onclick = async () => { const p = $('#i-pin').value.trim(); const r = await M('cambia_pin', p); if (r.ok) { pinMaster = p; localStorage.setItem(K('pinMaster'), p); toast('PIN cambiato', 'ok'); chiudiModale(); } };
@@ -1009,7 +1017,9 @@ function apriSvincoli(nome) {
 }
 
 // --- modale squadra ---
+let msPersAperta = false;
 function apriSquadra(nome) {
+    if (modaleSquadra !== nome) msPersAperta = false;
     modaleSquadra = nome;
     const s = st.squadre.find(x => x.nomeSquadra === nome); if (!s) { chiudiModale(); return; }
     if (!$('#modale-sq')) {
@@ -1030,9 +1040,21 @@ function aggiornaModaleSquadra(forza) {
     }
     box.innerHTML = `
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
-            <div style="width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-family:var(--font-titoli);font-weight:900;font-size:22px;color:#0a0f1a;background:${coloreSquadra(s.nomeSquadra)}">${esc(iniziali(s.nomeSquadra))}</div>
-            <div style="flex:1;min-width:0"><h2 class="titolo" style="margin:0">${esc(s.nomeSquadra)}</h2><div class="muto" style="font-size:13px"><span class="pallino ${s.online ? 'on' : ''}"></span> ${s.online ? 'online' : 'offline'} · codice segreto <b class="num" style="color:var(--oro);font-size:16px;letter-spacing:.1em">${esc(codici[s.nomeSquadra] || '····')}</b></div></div>
+            <div style="width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-family:var(--font-titoli);font-weight:900;font-size:22px;color:#0a0f1a;background:${coloreSquadra(s.nomeSquadra)}">${esc(s.stemma || iniziali(s.nomeSquadra))}</div>
+            <div style="flex:1;min-width:0"><h2 class="titolo" style="margin:0">${esc(s.nomeSquadra)}</h2><div class="muto" style="font-size:13px"><span class="pallino ${s.online ? 'on' : ''}"></span> ${s.online ? 'online' : 'offline'} · codice segreto <b class="num" style="color:var(--oro);font-size:16px;letter-spacing:.1em">${esc(codici[s.nomeSquadra] || '····')}</b>${st.config.codiceAccesso ? '' : ' <span class="muto">(non richiesto)</span>'}</div></div>
             <button class="btn piccolo" data-ms="rinomina">✏️ Rinomina</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+            <button class="btn piccolo" data-ms="scollega" title="Fa uscire dalla squadra i telefoni collegati (es. qualcuno è entrato nella squadra sbagliata)">🔌 Scollega telefoni</button>
+            <button class="btn piccolo" data-ms="nuovocodice" title="Genera un nuovo codice segreto e scollega i telefoni">🔄 Nuovo codice</button>
+            ${st.modalita === 'riparazione' ? `<button class="btn piccolo" data-ms="ritirata">${s.ritirato ? '↩️ Rientra nell\'asta' : '🛑 Ha finito gli acquisti'}</button>` : ''}
+            <button class="btn piccolo" data-ms="mostra-pers">🎨 Stemma e colore</button>
+        </div>
+        <div id="ms-pers" class="${msPersAperta ? '' : 'nascosto'}" style="margin-bottom:12px">
+            <div class="etichetta muto" style="font-size:12px;margin:4px 0 6px">STEMMA</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px"><button class="btn piccolo ${!s.stemma ? 'primario' : ''}" data-ms="stemma" data-v="">ABC</button>${STEMMI.map(e => `<button class="btn piccolo ${s.stemma === e ? 'primario' : ''}" data-ms="stemma" data-v="${e}" style="font-size:18px;padding:4px 8px">${e}</button>`).join('')}</div>
+            <div class="etichetta muto" style="font-size:12px;margin:10px 0 6px">COLORE</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px"><button class="btn piccolo ${!s.colore ? 'primario' : ''}" data-ms="colore" data-v="">Auto</button>${PALETTE.map(c => `<button data-ms="colore" data-v="${c}" title="${c}" style="width:34px;height:30px;border-radius:8px;cursor:pointer;background:${c};border:3px solid ${s.colore === c ? '#fff' : 'transparent'}"></button>`).join('')}</div>
         </div>
         <div class="form-grid">
             <div><label>Crediti</label><div style="display:flex;gap:6px"><input class="campo num" type="number" id="ms-crediti" value="${s.crediti}"><button class="btn" data-ms="crediti">Salva</button></div></div>
@@ -1050,7 +1072,7 @@ function htmlRosa(s) {
     return RUOLI.map(r => {
         const lista = s.acquisti.filter(a => a.ruolo === r);
         return `<div style="margin-bottom:6px"><b class="col-${r}">${NOMI_RUOLI[r]}</b> <span class="muto">${lista.length}/${st.config.limiti[r]}</span></div>` +
-            lista.map(a => `<div class="riga-rosa"><span class="ruolo ${a.ruolo}" style="min-width:26px;height:26px;font-size:14px">${a.ruolo}</span><span class="n">${esc(a.nome)} <span class="muto">${esc(a.squadra)}</span>${a.fuoriLista ? ' <span style="color:var(--oro)" title="Non più nel listone">✈️</span>' : ''}${a.nota ? ` <span class="chip" style="font-size:11px;padding:1px 6px">${esc(a.nota)}</span>` : ''}</span><b class="num">${a.costo}</b><button class="btn piccolo pericolo" data-ms="rimuovi" data-id="${esc(a.id)}" data-costo="${a.costo}" data-nome="${esc(a.nome)}">✕</button></div>`).join('');
+            lista.map(a => `<div class="riga-rosa"><span class="ruolo ${a.ruolo}" style="min-width:26px;height:26px;font-size:14px">${a.ruolo}</span><span class="n">${esc(a.nome)} <span class="muto">${esc(a.squadra)}</span>${a.fuoriLista ? ' <span style="color:var(--oro)" title="Non più nel listone">✈️</span>' : ''}${a.nota ? ` <span class="chip" style="font-size:11px;padding:1px 6px">${esc(a.nota)}</span>` : ''}</span><b class="num">${a.costo}</b><button class="btn piccolo" data-ms="costo" data-id="${esc(a.id)}" data-costo="${a.costo}" data-nome="${esc(a.nome)}" title="Correggi il costo">✏️</button><button class="btn piccolo pericolo" data-ms="rimuovi" data-id="${esc(a.id)}" data-costo="${a.costo}" data-nome="${esc(a.nome)}">✕</button></div>`).join('');
     }).join('');
 }
 function cercaPerAssegna() {
@@ -1081,6 +1103,25 @@ async function clickModaleSquadra(e) {
             break;
         }
         case 'elimina': if (confirm(`Eliminare ${nome} e liberare tutta la sua rosa?\n(Puoi comunque annullare con ↩)`)) { await M('elimina_squadra', nome); chiudiModale(); } break;
+        case 'mostra-pers': msPersAperta = !msPersAperta; $('#ms-pers').classList.toggle('nascosto', !msPersAperta); break;
+        case 'stemma': case 'colore': await M('personalizza_squadra', { squadra: nome, [b.dataset.ms]: b.dataset.v }); break;
+        case 'scollega': case 'nuovocodice': {
+            const nuovo = b.dataset.ms === 'nuovocodice';
+            if (!confirm(nuovo ? `Generare un nuovo codice per ${nome}?\nI telefoni collegati a questa squadra vengono scollegati.` : `Scollegare i telefoni entrati in ${nome}?\nDovranno scegliere di nuovo la squadra.`)) break;
+            const r = await M('scollega_squadra', { squadra: nome, nuovoCodice: nuovo });
+            if (r.ok) { toast(nuovo ? 'Nuovo codice generato' : 'Telefoni scollegati', 'ok'); setTimeout(() => aggiornaModaleSquadra(true), 200); }
+            break;
+        }
+        case 'ritirata': { const s = st.squadre.find(x => x.nomeSquadra === nome); const r = await M('per_conto', { squadra: nome, azione: 'ritirati', dati: !(s && s.ritirato) }); if (r.ok) aggiornaModaleSquadra(true); break; }
+        case 'costo': {
+            const v = prompt(`Nuovo costo di ${b.dataset.nome} (ora ${b.dataset.costo}):`, b.dataset.costo);
+            if (v === null || v.trim() === '' || +v === +b.dataset.costo) break;
+            const diff = +v - +b.dataset.costo;
+            const agg = confirm(`Aggiornare anche i crediti di ${nome}?\nOK = ${diff > 0 ? 'togli' : 'restituisci'} ${Math.abs(diff)} CR · Annulla = cambia solo il costo`);
+            const r = await M('modifica_costo', { squadra: nome, id: b.dataset.id, costo: v, aggiustaCrediti: agg });
+            if (r.ok) { toast('Costo aggiornato', 'ok'); aggiornaModaleSquadra(true); }
+            break;
+        }
     }
 }
 

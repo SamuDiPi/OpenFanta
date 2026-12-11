@@ -301,6 +301,7 @@ socket.on('server_resettato', d => {
     toast('Il Master ha azzerato l\'asta: rientra con la tua squadra');
 });
 socket.on('eliminata', () => { io_ = {}; salvaSessione(); $('#app').classList.add('nascosto'); $('#login').classList.remove('nascosto'); sceltaLogin = null; renderLogin(); toast('La tua squadra è stata eliminata dal Master', 'errore'); });
+socket.on('scollegata', () => { io_ = {}; salvaSessione(); $('#app').classList.add('nascosto'); $('#login').classList.remove('nascosto'); sceltaLogin = null; renderLogin(); toast('Il Master ti ha scollegato: scegli la tua squadra', 'errore'); });
 socket.on('rinominata', n => { io_.nome = n; salvaSessione(); toast('La tua squadra ora si chiama ' + n); });
 socket.on('avviso', a => toast(a.msg, a.tipo));
 socket.on('reazione', r => { if (r.squadra !== io_.nome) emojiVolante(r.e, r.squadra, document.body, 42); });

@@ -59,6 +59,18 @@ DURANTE LA SERATA
   sul proiettore, mentre tu gestisci da PC o tablet (co-Master con il PIN).
 
 
+COSA PUÒ FARE IL MASTER IN CORSA
+--------------------------------
+Clic sul box di una squadra:
+- Rinomina, crediti, stemma e colore, elimina (es. squadra creata per errore dal telefono).
+- 🔌 Scollega telefoni (qualcuno è entrato nella squadra sbagliata) · 🔄 Nuovo codice segreto.
+- Rosa: ✏️ correggi il costo di un giocatore (con o senza crediti), ✕ toglilo, assegnane uno fuori asta.
+- In riparazione: "Ha finito gli acquisti" / "Rientra nell'asta" al posto della squadra.
+In ⚙️: tutte le regole, anche ad asta iniziata (limiti della rosa, crediti iniziali, tipo d'asta,
+timer, scambi, codice segreto...) e, durante la riparazione, rimborsi e max svincoli.
+Ogni modifica si annulla con ↩.
+
+
 SCAMBI
 ------
 Dal telefono, scheda Lega > apri una squadra > "🔄 Proponi scambio": giocatori e crediti.
