@@ -61,6 +61,9 @@ DURANTE LA SERATA
 
 COSA PUÒ FARE IL MASTER IN CORSA
 --------------------------------
+Strumenti > "💰 Crediti squadre": i crediti di tutte le squadre in una schermata. Puoi impostare
+lo stesso valore a tutte, aggiungere o togliere crediti a tutte, o correggerne una per una; poi Salva.
+I "crediti di partenza" in ⚙️ valgono per le squadre nuove prima dell'inizio dell'asta.
 Clic sul box di una squadra:
 - Rinomina, crediti, stemma e colore, elimina (es. squadra creata per errore dal telefono).
 - 🔌 Scollega telefoni (qualcuno è entrato nella squadra sbagliata) · 🔄 Nuovo codice segreto.

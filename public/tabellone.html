@@ -707,6 +707,7 @@ document.addEventListener('click', async e => {
         case 'schermo': window.open(`/tabellone.html?lega=${encodeURIComponent(LID)}&schermo=1`, '_blank'); break;
         case 'importa': $('#file-backup').click(); break;
         case 'importa_rose': $('#file-rose').click(); break;
+        case 'crediti': apriCrediti(); break;
         case 'reset': {
             const tieni = confirm('NUOVA ASTA: vuoi tenere le stesse squadre (svuotando le rose)?\n\nOK = tieni le squadre\nAnnulla = scegli dopo se cancellare tutto');
             if (tieni) { M('reset', { tieniSquadre: true }); chiudiModale(); }
@@ -762,9 +763,39 @@ $('#file-rose').onchange = async e => {
         ${lista('⚠️ Nome uguale a più giocatori: controlla che sia quello giusto', r.ambigui)}
         ${lista('⚠️ Doppioni tra squadre', r.doppi)}
         ${lista('❌ Scartati (ruolo non riconoscibile)', r.scartati)}
-        <p class="muto" style="font-size:13px">Ora imposta i crediti di ogni squadra (clic sul box della squadra → Crediti) e controlla l'ordine di chiamata.</p>
-        <div style="text-align:right;margin-top:14px"><button class="btn primario" onclick="chiudiModale()">OK</button></div>`, 620);
+        <p class="muto" style="font-size:13px">Ora imposta i crediti delle squadre e controlla l'ordine di chiamata.</p>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="chiudiModale()">Dopo</button><button class="btn primario" data-az="crediti">💰 Imposta i crediti</button></div>`, 620);
 };
+
+// ---------- CREDITI DI TUTTE LE SQUADRE ----------
+function apriCrediti() {
+    const sq = [...st.squadre];
+    const m = modale(`<h2 class="titolo">💰 Crediti squadre</h2>
+        <p class="muto" style="margin-top:0;font-size:13px">Scrivi i crediti di ogni squadra, oppure usa i pulsanti per riempirli tutti insieme. Le modifiche valgono solo quando premi <b>Salva</b> (e si annullano con ↩).</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+            <input class="campo num" type="number" id="cr-val" value="${st.config.crediti}" min="0" style="width:110px">
+            <button class="btn piccolo" id="cr-imposta">= Imposta a tutte</button>
+            <button class="btn piccolo" id="cr-aggiungi">+ Aggiungi a tutte</button>
+            <button class="btn piccolo" id="cr-togli">− Togli a tutte</button>
+            <button class="btn piccolo fantasma" id="cr-ripristina">Valori attuali</button>
+        </div>
+        <div class="scroll-sottile" style="max-height:52vh;overflow-y:auto">
+        ${sq.map(s => `<div class="riga-rosa" style="gap:10px"><span class="n"><b>${esc(s.nomeSquadra)}</b> <span class="muto" style="font-size:12.5px">speso ${s.spesi} · ${s.acquisti.length} giocatori · ora ${s.crediti}</span></span>
+            <input class="campo num cr-input" type="number" min="0" data-sq="${esc(s.nomeSquadra)}" data-ora="${s.crediti}" value="${s.crediti}" style="width:110px;padding:8px"></div>`).join('') || '<p class="muto">Nessuna squadra.</p>'}
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="chiudiModale()">Annulla</button><button class="btn primario" id="cr-salva">Salva</button></div>`, 640);
+    const inputs = () => $$('.cr-input', m);
+    const val = () => Math.max(0, Math.round(+$('#cr-val', m).value || 0));
+    $('#cr-imposta', m).onclick = () => inputs().forEach(i => i.value = val());
+    $('#cr-aggiungi', m).onclick = () => inputs().forEach(i => i.value = Math.max(0, (+i.value || 0) + val()));
+    $('#cr-togli', m).onclick = () => inputs().forEach(i => i.value = Math.max(0, (+i.value || 0) - val()));
+    $('#cr-ripristina', m).onclick = () => inputs().forEach(i => i.value = i.dataset.ora);
+    $('#cr-salva', m).onclick = async () => {
+        const valori = Object.fromEntries(inputs().map(i => [i.dataset.sq, i.value]));
+        const r = await M('crediti_squadre', { valori });
+        if (r.ok) { toast('Crediti aggiornati', 'ok'); chiudiModale(); }
+    };
+}
 async function esporta(tipo) {
     const r = await new Promise(res => socket.emit('esporta', tipo, res));
     if (r.ok) { scaricaBase64(r.nome, r.mime, r.base64); toast('Scaricato ' + r.nome, 'ok'); } else toast(r.errore, 'errore');
@@ -834,6 +865,7 @@ function apriStrumenti() {
         </div>
         <div class="sezione-t">Gestione asta</div>
         <div class="strumenti-grid">
+            <button class="btn" data-az="crediti">💰 Crediti squadre</button>
             <button class="btn" data-az="aggiungi">➕ Aggiungi squadra</button>
             <button class="btn" data-az="mescola" ${f === 'asta' ? 'disabled' : ''}>🎲 Sorteggia ordine</button>
             <button class="btn" data-az="salta" ${f !== 'chiamata' ? 'disabled' : ''}>⏭ Salta turno di chiamata</button>
@@ -855,7 +887,7 @@ function apriImpostazioni() {
         <div class="form-grid">
             <div><label>Nome lega</label><input class="campo" id="i-nome" value="${esc(c.nomeLega)}"></div>
             <div><label>Stagione</label><input class="campo" id="i-stagione" value="${esc(c.stagione)}"></div>
-            ${num('i-crediti', c.crediti, 'Crediti iniziali' + (inizio ? '' : ' (solo riferimento: i crediti delle squadre si cambiano dal loro box)'), 'min="25"')}
+            ${num('i-crediti', c.crediti, inizio ? 'Crediti di partenza (squadre ancora vuote)' : 'Crediti di partenza (riferimento: per le squadre usa 💰 Crediti squadre)', 'min="25"')}
             <div><label>Rosa P / D / C / A</label><div style="display:flex;gap:6px">${RUOLI.map(r => `<input class="campo num" id="i-lim-${r}" type="number" min="1" max="15" value="${c.limiti[r]}" style="padding:12px 6px;text-align:center">`).join('')}</div></div>
         </div>
         ${st.riparazione ? (() => { const rp = st.riparazione, opz = [['meta', 'Metà del prezzo pagato'], ['costo', 'Tutto il prezzo pagato'], ['quotazione', 'Quotazione attuale del listone'], ['max', 'Il maggiore tra prezzo e quotazione'], ['zero', 'Nessun rimborso']];
@@ -998,7 +1030,7 @@ function apriRiparazione() {
             <div><label>Max svincoli per squadra (0 = liberi)</label><input class="campo num" type="number" id="r-max" value="0" min="0"></div>
         </div>
         <div style="display:flex;justify-content:space-between;gap:8px;margin-top:18px;flex-wrap:wrap">
-            <div style="display:flex;gap:8px"><button class="btn" data-az="importa">📥 Importa backup</button><button class="btn" data-az="importa_rose">📋 Rose da Excel</button><button class="btn" data-az="listone">📊 Listone aggiornato</button></div>
+            <div style="display:flex;gap:8px"><button class="btn" data-az="importa">📥 Importa backup</button><button class="btn" data-az="importa_rose">📋 Rose da Excel</button><button class="btn" data-az="listone">📊 Listone aggiornato</button><button class="btn" data-az="crediti">💰 Crediti squadre</button></div>
             <div style="display:flex;gap:8px"><button class="btn" onclick="chiudiModale()">Annulla</button><button class="btn primario" id="r-via">Apri gli svincoli</button></div>
         </div>`, 700);
     $('#r-via', m).onclick = async () => {
