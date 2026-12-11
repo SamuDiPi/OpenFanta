@@ -482,7 +482,7 @@ function palcoSetup() {
                 <div class="passo ${nSq ? 'fatto' : ''}" style="justify-content:center"><span class="n">${nSq ? '✓' : 2}</span><b class="titolo">Fate entrare i telefoni</b></div>
                 <div class="qr-box"><img src="/api/qr.svg?u=${encodeURIComponent(url)}" alt="QR"></div>
                 <div class="url">${esc(url.replace(/^https?:\/\//, ''))}</div>
-                <p class="muto" style="font-size:13px;margin:10px 0 0">${inRete() ? 'Stessa rete Wi-Fi di questo PC. ' : 'Funziona da qualsiasi rete, anche col 4G. '}Inquadra il QR con la fotocamera.</p>
+                <p class="muto" style="font-size:13px;margin:10px 0 0">${inRete() ? 'Stessa rete Wi-Fi di questo PC. ' : 'Funziona da qualsiasi rete, anche con i dati mobili. '}Inquadra il QR con la fotocamera.</p>
             </div>
         </div></div>`;
 }
@@ -793,7 +793,7 @@ function apriCollega() {
                 <div class="url" style="text-align:left;font-size:24px">${esc(url)}</div>
 ${locale ? `${lista.slice(1).map(i => `<div class="muto" style="font-size:13px;margin-top:4px">oppure ${esc(i.url)} <span class="muto">(${esc(i.nome)})</span></div>`).join('')}
                 <p class="muto" style="font-size:13px">I telefoni devono essere sulla <b>stessa Wi-Fi</b> di questo PC. Da fuori casa usa ngrok (vedi LEGGIMI) e incolla qui l'indirizzo che ti dà:</p>
-                <div style="display:flex;gap:6px"><input class="campo" id="c-pub" placeholder="https://....ngrok-free.app" value="${esc(localStorage.getItem(K('urlPubblico')) || '')}"><button class="btn" id="c-pub-ok">Usa</button></div>` : `<p class="muto" style="font-size:13px">L'app è online: i telefoni possono entrare <b>da qualsiasi rete</b>, Wi-Fi o 4G/5G, anche da fuori casa.</p>`}
+                <div style="display:flex;gap:6px"><input class="campo" id="c-pub" placeholder="https://....ngrok-free.app" value="${esc(localStorage.getItem(K('urlPubblico')) || '')}"><button class="btn" id="c-pub-ok">Usa</button></div>` : `<p class="muto" style="font-size:13px">L'app è online: i telefoni possono entrare <b>da qualsiasi rete</b>, Wi-Fi o dati mobili, anche da fuori casa.</p>`}
                 <p class="muto" style="font-size:13px">Una volta aperta, dal menu del browser scegli <b>"Aggiungi a schermata Home"</b>: diventa un'app.</p>
                 <div class="card" style="padding:12px;margin-top:10px"><span class="etichetta">Co-Master da un altro PC/tablet</span>apri <b>${esc(location.origin)}/tabellone.html?lega=${esc(LID)}</b> · PIN <b class="num" style="font-size:22px;letter-spacing:.2em">${esc(pinMaster || '—')}</b>${LID !== 'principale' ? `<br><span class="muto">Codice lega per i telefoni: <b class="num" style="font-size:20px;color:var(--accento)">${esc(LID)}</b></span>` : ''}</div>
             </div>
