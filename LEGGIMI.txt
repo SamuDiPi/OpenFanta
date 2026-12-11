@@ -80,6 +80,25 @@ Dal telefono, scheda Lega > apri una squadra > "🔄 Proponi scambio": giocatori
 L'altra squadra accetta o rifiuta. In ⚙️ puoi chiedere che ogni scambio passi da te.
 
 
+CHE ASTA È?
+-----------
+Nella schermata iniziale del tabellone il Master sceglie prima di tutto:
+- "Asta di inizio stagione": listone, squadre, via. Niente svincoli né import rose.
+- "Asta di riparazione": listone aggiornato > importa rose > crediti > Avvia riparazione.
+  Di default è PER REPARTO: per ogni reparto (P, poi D, C, A) prima gli svincoli di quel
+  reparto (si chiudono da soli quando tutti hanno confermato), poi chiama solo chi ha il reparto
+  incompleto, finché non lo completa (non si può passare). Poi si passa al reparto dopo.
+  I telefoni vengono avvisati a ogni passaggio (schermo + notifica).
+  Togliendo la spunta "Per reparto": svincoli di tutti i ruoli insieme e chiamata libera.
+
+RIPARTIRE DA CAPO
+-----------------
+Strumenti > "💣 Nuova asta / azzera":
+- "Svuota le rose": stesse squadre, rose vuote.
+- "🧹 Svuota tutto": reset dell'app. Cancella squadre, rose, crediti e la copia sul PC del
+  Master (a scelta anche listone, storico, impostazioni). I giocatori scelgono di nuovo la squadra.
+
+
 ASTA DI RIPARAZIONE (gennaio)
 -----------------------------
 1. Se il server non ha le rose estive: Strumenti > Importa backup JSON, oppure

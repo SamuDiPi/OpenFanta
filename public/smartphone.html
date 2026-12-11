@@ -17,7 +17,7 @@
     html, body { height: 100%; }
     body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
     input { -webkit-user-select: text; user-select: text; }
-    #app { display: grid; grid-template-rows: auto 1fr auto; height: 100dvh; height: 100vh; }
+    #app { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); height: 100dvh; height: 100vh; } /* minmax(0,…): niente contenuto può allargare la pagina oltre lo schermo */
     @supports (height: 100dvh) { #app { height: 100dvh; } }
 
     /* intro */
@@ -38,7 +38,12 @@
     .slot-riga div { background: rgba(255, 255, 255, .05); border-radius: 10px; padding: 5px 4px; text-align: center; font-size: 12px; border-bottom: 3px solid; }
     .slot-riga b { font-family: var(--font-titoli); font-size: 15px; }
 
-    #vista { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 14px 24px; }
+    #vista { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 14px 84px; } /* spazio in fondo: il pulsante 😀 non copre l'ultima riga */
+    #t-sotto { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .testa-riga > div:nth-child(2) { min-width: 0; flex: 1; }
+    /* iPhone ingrandisce la pagina se un campo ha il testo sotto i 16px */
+    input, select, textarea { font-size: max(16px, 1em); }
+    button, a, label { -webkit-tap-highlight-color: transparent; }
     .tab { display: none; } .tab.attiva { display: block; animation: fadeIn .2s; }
 
     /* nav */
@@ -51,8 +56,13 @@
     #nav .punto.on { display: block; }
 
     /* login */
-    #login { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 24px; background: var(--bg); }
-    #login .card { padding: 26px; width: min(420px, 100%); max-height: calc(100vh - 48px); overflow-y: auto; }
+    #login { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: start center; padding: calc(env(safe-area-inset-top) + 24px) 16px calc(env(safe-area-inset-bottom) + 24px); background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    #login .card { padding: 26px; width: min(420px, 100%); }
+    @media (max-width: 480px) { /* sul telefono niente riquadro: la lista usa tutta la larghezza e si scorre la pagina */
+        #login .card { padding: 4px 0; background: none; border: 0; box-shadow: none; }
+        #login .card .logo { width: 44px !important; height: 44px !important; font-size: 22px !important; margin-bottom: 10px !important; }
+        #login .card h1 { font-size: 26px !important; }
+    }
     .l-squadre { display: grid; gap: 8px; }
     .l-squadre button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: inherit; font: inherit; font-size: 17px; font-weight: 600; text-align: left; cursor: pointer; }
     .l-squadre button:active, .l-squadre button.scelta { border-color: var(--accento); background: rgba(61,155,255,.15); }
@@ -67,8 +77,8 @@
     .hero-turno h2 { margin: 0; font-size: 28px; color: var(--accento); }
 
     /* ricerca giocatori */
-    .barra-filtri { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin: 8px 0 10px; }
-    .barra-filtri .campo { padding: 10px; font-size: 14px; }
+    .barra-filtri { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; margin: 8px 0 10px; }
+    .barra-filtri .campo { padding: 10px 8px; font-size: 16px; min-width: 0; text-overflow: ellipsis; }
     .ruoli-scelta { display: flex; gap: 6px; margin-bottom: 10px; }
     .ruoli-scelta button { flex: 1; padding: 10px 0; border-radius: 12px; border: 1px solid var(--linea2); background: rgba(255, 255, 255, .04); font-weight: 800; font-family: var(--font-titoli); font-size: 16px; }
     .ruoli-scelta button.sel { color: #0a0f1a; border-color: transparent; }
@@ -145,8 +155,8 @@
     .chip-g.P { background: var(--P); color: #000; } .chip-g.D { background: var(--D); color: #000; } .chip-g.C { background: var(--C); color: #fff; } .chip-g.A { background: var(--A); color: #fff; }
     #panchina { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; min-height: 60px; background: var(--bg2); border-radius: 14px; margin-top: 10px; }
     #panchina .chip-g { position: static; transform: none; }
-    #reaz-btn { position: fixed; right: 14px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 2500; width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--linea2); background: rgba(17,26,47,.92); font-size: 26px; box-shadow: var(--ombra); }
-    #reaz-barra { position: fixed; right: 12px; bottom: calc(136px + env(safe-area-inset-bottom)); z-index: 2500; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 10px; border-radius: 18px; background: rgba(17,26,47,.96); border: 1px solid var(--linea2); box-shadow: var(--ombra); animation: popIn .2s; }
+    #reaz-btn { position: fixed; right: 12px; bottom: calc(74px + env(safe-area-inset-bottom)); z-index: 2500; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--linea2); background: rgba(17,26,47,.85); font-size: 22px; box-shadow: var(--ombra); }
+    #reaz-barra { position: fixed; right: 12px; bottom: calc(128px + env(safe-area-inset-bottom)); z-index: 2500; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 10px; border-radius: 18px; background: rgba(17,26,47,.96); border: 1px solid var(--linea2); box-shadow: var(--ombra); animation: popIn .2s; }
     #reaz-barra button { font-size: 28px; background: none; border: 0; padding: 4px; }
     #reaz-barra button:active { transform: scale(1.3); }
     .busta-box { padding: 16px; border-radius: 16px; background: linear-gradient(135deg, rgba(61,155,255,.18), rgba(61,155,255,.04)); border: 1px solid rgba(61,155,255,.4); }
@@ -339,7 +349,7 @@ function render() {
     const me = io_sq();
     if (!me) return;
     impostaPersonalizzazioni(st.squadre);
-    $('#reaz-btn').classList.toggle('nascosto', !st.config.reazioni || st.fase === 'setup');
+    $('#reaz-btn').classList.toggle('nascosto', !st.config.reazioni || st.fase === 'setup' || st.fase === 'svincoli');
     const inArrivo = (st.scambi || []).filter(x => x.a === me.nomeSquadra && x.stato === 'proposto').length;
     $('#punto-lega').classList.toggle('on', inArrivo > 0 && tabAttiva !== 'lega');
     renderTesta(me);
@@ -410,8 +420,10 @@ function renderAsta(me) {
         box.innerHTML = `<div class="hero"><div class="avatar" style="width:90px;height:90px;border-radius:26px;margin:0 auto;display:grid;place-items:center;font-family:var(--font-titoli);font-weight:900;font-size:36px;color:#0a0f1a;background:${coloreSquadra(st.turnoDi)};animation:popIn .4s">${esc(avatarTesto(st.turnoDi))}</div>
             <p class="muto titolo" style="margin:16px 0 0;letter-spacing:.15em">Sta chiamando</p><h2 class="titolo">${esc(st.turnoDi)}</h2>
             ${!st.chiamataLibera ? `<p>Si chiamano i <b class="col-${st.faseRuolo}">${NOMI_RUOLI[st.faseRuolo]}</b></p>` : ''}
-            <p class="muto">${me.ritirato ? 'Hai dichiarato di aver finito.' : fra > 0 ? `Il tuo turno tra <b style="color:var(--testo)">${fra}</b> chiamat${fra > 1 ? 'e' : 'a'} (se nessuno salta).` : ''}</p></div>
-            ${st.modalita === 'riparazione' ? `<button class="btn" style="width:100%" data-az="ritirati">${me.ritirato ? '↩️ Rientra nell\'asta' : '🛑 Ho finito gli acquisti'}</button>` : ''}
+            ${st.riparazione && st.riparazione.perReparto
+                ? `<p class="muto">${me.slot[st.faseRuolo] >= st.config.limiti[st.faseRuolo] ? `✅ I tuoi ${NOMI_RUOLI[st.faseRuolo].toLowerCase()} sono completi: salti questo giro.` : `Ti mancano <b style="color:var(--testo)">${st.config.limiti[st.faseRuolo] - me.slot[st.faseRuolo]}</b> ${NOMI_RUOLI[st.faseRuolo].toLowerCase()}: chiamerai a turno finché non completi il reparto.`}</p></div>`
+                : `<p class="muto">${me.ritirato ? 'Hai dichiarato di aver finito.' : fra > 0 ? `Il tuo turno tra <b style="color:var(--testo)">${fra}</b> chiamat${fra > 1 ? 'e' : 'a'} (se nessuno salta).` : ''}</p></div>
+            ${st.modalita === 'riparazione' ? `<button class="btn" style="width:100%" data-az="ritirati">${me.ritirato ? '↩️ Rientra nell\'asta' : '🛑 Ho finito gli acquisti'}</button>` : ''}`}
             <p class="muto" style="text-align:center;font-size:13px;margin-top:16px">Intanto prepara la tua lista nella scheda ⭐</p>`;
     } else if (st.fase === 'fine') {
         box.innerHTML = `<div class="hero"><div class="big">🏁</div><h2 class="titolo" style="color:var(--offerta)">${st.modalita === 'riparazione' ? 'Riparazione finita!' : 'Asta finita!'}</h2><p class="muto">Andate in pace. Hai speso <b style="color:var(--testo)">${me.spesi}</b> crediti, te ne restano <b style="color:var(--accento)">${me.crediti}</b>.</p></div>
@@ -422,7 +434,7 @@ function renderAsta(me) {
 
 // --- chiamata ---
 function htmlChiamata(me) {
-    const rip = st.modalita === 'riparazione', libera = st.chiamataLibera;
+    const rip = st.modalita === 'riparazione' && !(st.riparazione && st.riparazione.perReparto), libera = st.chiamataLibera; // per reparto non si passa: si completa il reparto
     const squadre = [...new Set(listone.map(g => g.Squadra))].filter(s => s && s !== '-').sort();
     return `<div class="hero-turno"><h2 class="titolo">🎙️ Tocca a te!</h2><div style="margin-top:4px">${libera ? 'Chiama un giocatore di qualsiasi ruolo in cui hai posto' : `Chiama un <b class="col-${st.faseRuolo}">${NOME_RUOLO[st.faseRuolo].toLowerCase()}</b>`}</div></div>
         ${libera ? `<div class="ruoli-scelta" id="f-ruoli"></div>` : ''}${rip ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px"><button class="btn" data-az="passa">⏭ Passo</button><button class="btn" data-az="ritirati">🛑 Ho finito</button></div>` : ''}
@@ -512,7 +524,7 @@ function htmlAsta() {
         <div class="asta-nome titolo">${esc(g.Nome)}</div>
         <div class="info-riga"><span class="chip">Quot. <b>${g.Quotazione}</b></span>${g.FVM != null ? `<span class="chip">FVM <b>${g.FVM}</b></span>` : ''}${g.Titolarita != null ? `<span class="chip">Tit. <b>${g.Titolarita}%</b></span>` : ''}${a.consiglio ? `<span class="chip">Stima <b>${a.consiglio.min}–${a.consiglio.max}</b></span>` : ''}</div>
         <div class="asta-offerta-riga">
-            <div><div class="muto" style="font-size:12px">OFFERTA DI <b id="m-vincente" style="color:var(--testo)"></b></div><div class="asta-offerta" id="m-offerta">0</div></div>
+            <div><div class="muto" style="font-size:12px"><span id="m-etich">OFFERTA DI</span> <b id="m-vincente" style="color:var(--testo)"></b></div><div class="asta-offerta" id="m-offerta">0</div></div>
             <div id="m-anello">${anelloHTML(96, 9)}</div>
         </div>
         <div id="m-pref"></div>
@@ -537,7 +549,9 @@ function aggiornaAsta(me) {
     const off = $('#m-offerta');
     if (prec.offerta !== null && prec.offerta !== a.offerta) { off.classList.remove('bump'); void off.offsetWidth; off.classList.add('bump'); if (a.vincente !== me.nomeSquadra) suoni.rilancio(); }
     off.textContent = a.offerta; prec.offerta = a.offerta;
-    $('#m-vincente').textContent = a.vincente === me.nomeSquadra ? 'TE' : a.vincente;
+    const mia = a.vincente === me.nomeSquadra;
+    $('#m-etich').textContent = mia ? 'LA TUA OFFERTA' : 'OFFERTA DI';
+    $('#m-vincente').textContent = mia ? '' : a.vincente;
     $('#m-chiamante').textContent = 'chiamato da ' + a.chiamante;
     const stato = $('#m-stato'), com = $('#m-comandi'), bx = $('#m-busta');
     const part = a.partecipanti[me.nomeSquadra];
@@ -582,21 +596,24 @@ function rimborsoStimato(a) {
 let sceltiSvincoli = null;
 function htmlSvincoli(me) {
     sceltiSvincoli = new Set(me.svincoli.map(String));
-    const rip = st.riparazione || {};
-    return `<div class="hero-turno" style="background:linear-gradient(135deg,rgba(61,155,255,.22),rgba(61,155,255,.04));border-color:rgba(61,155,255,.4)"><h2 class="titolo" style="color:var(--C)">🔧 Asta di riparazione</h2><div style="margin-top:4px">Scegli chi svincolare${rip.maxSvincoli ? ` (max ${rip.maxSvincoli})` : ''}. Poi conferma.</div></div>
+    const rip = st.riparazione || {}, r = st.faseRuolo;
+    const resto = rip.maxSvincoli ? Math.max(0, rip.maxSvincoli - (me.svincolatiRip || 0)) : 0;
+    return `<div class="hero-turno" style="background:linear-gradient(135deg,rgba(61,155,255,.22),rgba(61,155,255,.04));border-color:rgba(61,155,255,.4)"><h2 class="titolo" style="color:var(--C)">✂️ Svincoli${rip.perReparto ? ` <span class="col-${r}">${NOMI_RUOLI[r]}</span>` : ''}</h2>
+        <div style="margin-top:4px">${rip.perReparto ? `Vuoi svincolare qualche ${{ P: 'portiere', D: 'difensore', C: 'centrocampista', A: 'attaccante' }[r]}? Seleziona e conferma, oppure conferma senza selezionare nessuno.` : 'Scegli chi svincolare, poi conferma.'}${rip.maxSvincoli ? ` Puoi svincolarne ancora <b>${resto}</b>.` : ''}</div>
+        ${rip.perReparto ? `<div class="muto" style="font-size:12.5px;margin-top:6px">Quando tutti hanno confermato si parte: chiama solo chi ha il reparto incompleto.</div>` : ''}</div>
         <div id="sv-lista"></div>
-        <div class="card" style="padding:14px;margin-top:12px;position:sticky;bottom:0">
-            <div style="display:flex;justify-content:space-between"><span>Rimborso totale</span><b class="num" id="sv-tot" style="font-size:22px;color:var(--accento)">0</b></div>
-            <div style="display:flex;justify-content:space-between" class="muto"><span>Crediti dopo gli svincoli</span><b class="num" id="sv-dopo"></b></div>
-            <button class="btn primario grande" style="width:100%;margin-top:10px" data-az="sv-conferma" id="sv-btn">Conferma svincoli</button>
+        <div class="card" style="padding:10px 12px;margin-top:12px;position:sticky;bottom:0;background:var(--bg2);box-shadow:0 -10px 24px rgba(0,0,0,.55)">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px"><span>Rimborso <b class="num" id="sv-tot" style="font-size:20px;color:var(--accento)">0</b></span><span class="muto">crediti dopo <b class="num" id="sv-dopo" style="color:var(--testo)"></b></span></div>
+            <button class="btn primario grande" style="width:100%;margin-top:8px" data-az="sv-conferma" id="sv-btn">Conferma svincoli</button>
         </div>`;
 }
 function aggiornaSvincoli(me) {
     const conf = me.svincoliConfermati;
-    $('#sv-lista').innerHTML = RUOLI.map(r => me.acquisti.filter(a => a.ruolo === r).map(a => {
+    const ruoli = st.riparazione && st.riparazione.perReparto ? [st.faseRuolo] : RUOLI;
+    $('#sv-lista').innerHTML = ruoli.map(r => me.acquisti.filter(a => a.ruolo === r).map(a => {
         const on = sceltiSvincoli.has(String(a.id));
         return `<label class="riga" style="cursor:pointer;${on ? 'background:rgba(255,77,94,.08);' : ''}"><input type="checkbox" data-sv="${esc(a.id)}" ${on ? 'checked' : ''} ${conf ? 'disabled' : ''} style="width:22px;height:22px;accent-color:var(--errore)"><span class="ruolo ${a.ruolo}" style="min-width:26px;height:26px;font-size:14px">${a.ruolo}</span><span class="n"><div>${esc(a.nome)}${a.fuoriLista ? ' ✈️' : ''}</div><div class="muto" style="font-size:12px">${esc(a.squadra)} · pagato ${a.costo}${a.fuoriLista ? ' · fuori lista' : ''}</div></span><b class="num" style="color:${on ? 'var(--accento)' : 'var(--muto)'}">+${rimborsoStimato(a)}</b></label>`;
-    }).join('')).join('') || '<div class="vuoto">La tua rosa è vuota.</div>';
+    }).join('')).join('') || `<div class="vuoto">${ruoli.length === 1 ? `Non hai ${NOMI_RUOLI[ruoli[0]].toLowerCase()} da svincolare.` : 'La tua rosa è vuota.'}</div>`;
     const tot = me.acquisti.filter(a => sceltiSvincoli.has(String(a.id))).reduce((s, a) => s + rimborsoStimato(a), 0);
     $('#sv-tot').textContent = '+' + tot; $('#sv-dopo').textContent = me.crediti + tot;
     const btn = $('#sv-btn');
@@ -605,8 +622,8 @@ function aggiornaSvincoli(me) {
 }
 $('#tab-asta').addEventListener('change', e => {
     const c = e.target.closest('[data-sv]'); if (!c) return;
-    const max = st.riparazione && st.riparazione.maxSvincoli;
-    if (c.checked && max && sceltiSvincoli.size >= max) { c.checked = false; return toast(`Massimo ${max} svincoli`, 'errore'); }
+    const max = st.riparazione && st.riparazione.maxSvincoli, gia = (io_sq() || {}).svincolatiRip || 0;
+    if (c.checked && max && sceltiSvincoli.size + gia >= max) { c.checked = false; return toast(`Massimo ${max} svincoli in tutta la riparazione`, 'errore'); }
     c.checked ? sceltiSvincoli.add(c.dataset.sv) : sceltiSvincoli.delete(c.dataset.sv);
     A('svincoli', { ids: [...sceltiSvincoli] });
     aggiornaSvincoli(io_sq());
@@ -666,7 +683,7 @@ function renderRosa(me) {
         ${RUOLI.map(r => {
         const l = me.acquisti.filter(a => a.ruolo === r);
         return `<div class="sez"><b class="col-${r}">${NOMI_RUOLI[r]}</b><span class="muto">${l.length}/${st.config.limiti[r]} · ${l.reduce((s, a) => s + a.costo, 0)} CR</span></div>` +
-            (l.map(a => `<div class="riga"><span class="ruolo ${r}" style="min-width:26px;height:26px;font-size:14px">${r}</span><span class="n"><div>${esc(a.nome)}${a.fuoriLista ? ' ✈️' : ''}</div><div class="muto" style="font-size:12px">${esc(a.squadra)}${a.nota ? ' · ' + esc(a.nota) : ''}</div></span><b class="num" style="font-size:18px">${a.costo}</b></div>`).join('') || '<div class="vuoto">Nessuno ancora</div>');
+            (l.map(a => `<div class="riga"><span class="ruolo ${r}" style="min-width:26px;height:26px;font-size:14px">${r}</span><span class="n"><div>${esc(a.nome)}${a.fuoriLista ? ' ✈️' : ''}</div><div class="muto" style="font-size:12px">${esc(a.squadra)}${a.nota && a.nota !== 'import' ? ' · ' + esc(a.nota) : ''}</div></span><b class="num" style="font-size:18px">${a.costo}</b></div>`).join('') || '<div class="vuoto">Nessuno ancora</div>');
     }).join('')}
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px">
             <button class="btn" data-az="lavagna">🧩 Lavagna tattica</button>

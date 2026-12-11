@@ -139,7 +139,7 @@ async function avvio() {
         nuovaLega(LEGA_PRINCIPALE, vecchio, impostazioni.pin);
     }
     const principale = leghe.get(LEGA_PRINCIPALE);
-    if (!principale.S.listone.length) {
+    if (!principale.S.listone.length && !principale.S.meta.listoneSvuotato) { // dopo "Svuota tutto" il listone non torna da solo
         try {
             const f = fs.readdirSync(__dirname).find(n => /^listone.*\.(xlsx|csv)$/i.test(n));
             if (f) { principale.caricaListoneDaBuffer(fs.readFileSync(path.join(__dirname, f)), f); console.log(`📊 Listone caricato da ${f} (${principale.S.listone.length} giocatori)`); }

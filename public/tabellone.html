@@ -294,6 +294,7 @@ function proponiRipristino() {
     let b = null; try { b = JSON.parse(localStorage.getItem(K('backupAuto')) || 'null'); } catch (e) { }
     const serverVuoto = st.fase === 'setup' && !st.squadre.some(s => s.acquisti.length);
     const nAcq = b && b.squadre ? Object.values(b.squadre).reduce((t, s) => t + (s.acquisti || []).length, 0) : 0;
+    if (b && st.resetIl && (b.salvatoIl || 0) < st.resetIl) { pulisciCopiaLocale(); return; } // copia più vecchia di uno "Svuota tutto": non va riproposta
     if (!b || !serverVuoto || (!nAcq && b.fase === 'setup')) return;
     ripristinoProposto = true;
     const quando = new Date(b.salvatoIl || 0).toLocaleString('it-IT');
@@ -457,29 +458,37 @@ function urlTelefoni() {
 function palcoSetup() {
     const url = urlTelefoni();
     const nSq = st.squadre.length;
+    const rip = st.modalita === 'riparazione';
+    const conRose = st.squadre.filter(s => s.acquisti.length).length;
+    const scelta = `<div style="display:flex;gap:8px;flex-wrap:wrap" title="Che asta è?">
+        <button class="btn ${rip ? '' : 'primario'}" data-az="modalita" data-v="classica">🚀 Asta di inizio stagione</button>
+        <button class="btn ${rip ? 'primario' : ''}" data-az="modalita" data-v="riparazione">🔧 Asta di riparazione</button></div>`;
+    const passo = (fatto, n, titolo, testo, bottoni, primo) => `<div class="passo ${fatto ? 'fatto' : ''}" ${primo ? '' : `style="margin-top:${rip ? 14 : 20}px"`}><span class="n">${fatto ? '✓' : n}</span><b class="titolo">${titolo}</b></div>
+        <p class="muto" style="margin:0 0 ${rip ? 6 : 10}px">${testo}</p>${bottoni ? `<div style="display:flex;gap:8px;flex-wrap:wrap">${bottoni}</div>` : ''}`;
+    const listone = passo(st.listoneCaricato, 1, rip ? 'Listone aggiornato' : 'Listone',
+        st.listoneCaricato ? `<b style="color:var(--testo)">${st.listoneCaricato}</b> giocatori caricati.` : (rip ? 'Carica il listone aggiornato alla data dell\'asta.' : 'Carica il file Excel delle quotazioni (formato Fantacalcio.it).'),
+        `<button class="btn" data-az="listone">📊 ${st.listoneCaricato ? 'Cambia listone' : 'Carica listone'}</button>`, true);
+    const extra = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn piccolo" data-az="aggiungi">➕ Aggiungi squadra a mano</button>
+        <button class="btn piccolo" data-az="bot" title="Squadre automatiche per fare una prova dell'asta da solo">🤖 Aggiungi bot</button>
+        <button class="btn piccolo" data-az="impostazioni">⚙️ Regole</button></div>`;
+    const sinistra = rip
+        ? listone
+          + passo(conRose, 2, 'Rose attuali', conRose ? `<b style="color:var(--testo)">${conRose}</b> squadre con la rosa.` : 'Importa le rose da Excel (o un backup JSON dell\'asta estiva).',
+              `<button class="btn piccolo" data-az="importa_rose">📋 Importa rose da Excel</button><button class="btn piccolo" data-az="importa">📥 Backup JSON</button>`)
+          + passo(conRose && st.squadre.every(s => s.crediti > 0), 3, 'Crediti', 'Imposta i crediti di partenza di ogni squadra.', `<button class="btn piccolo" data-az="crediti">💰 Crediti squadre</button>`)
+          + passo(false, 4, 'Via!', `${nSq} squadre · trascina i box in basso per l'ordine di chiamata.`,
+              `<button class="btn primario grande" data-az="riparazione" ${!st.listoneCaricato || !conRose ? 'disabled' : ''}>🔧 Avvia riparazione</button><button class="btn" data-az="mescola" ${nSq < 2 ? 'disabled' : ''}>🎲 Sorteggia ordine</button>`)
+        : listone
+          + passo(nSq >= 2, 3, 'Via!', `${nSq} squadre pronte · ${st.config.crediti} crediti · rosa ${RUOLI.map(r => st.config.limiti[r] + r).join(' ')} · ${st.config.timer}s per rilancio`,
+              `<button class="btn primario grande" data-az="avvia" ${!st.listoneCaricato || !nSq ? 'disabled' : ''}>🚀 Inizia asta</button><button class="btn" data-az="mescola" ${nSq < 2 ? 'disabled' : ''}>🎲 Sorteggia ordine</button>`);
     return `<div class="contenuto-palco entra-su">
-        <h1 class="titolo" style="font-size:42px;margin:0 0 4px">Prepariamo l'asta</h1>
-        <p class="muto" style="margin:0 0 18px">Tre passi e si parte. Trascina i box delle squadre in basso per decidere l'ordine di chiamata.</p>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px">
+            <h1 class="titolo" style="font-size:38px;margin:0">Prepariamo l'asta</h1>${scelta}</div>
         <div class="setup-grid">
-            <div class="card">
-                <div class="passo ${st.listoneCaricato ? 'fatto' : ''}"><span class="n">${st.listoneCaricato ? '✓' : 1}</span><b class="titolo">Listone</b></div>
-                <p class="muto" style="margin:0 0 12px">${st.listoneCaricato ? `<b style="color:var(--testo)">${st.listoneCaricato}</b> giocatori caricati.` : 'Carica il file Excel delle quotazioni (formato Fantacalcio.it).'}</p>
-                <button class="btn" data-az="listone">📊 ${st.listoneCaricato ? 'Cambia listone' : 'Carica listone'}</button>
-                <div class="passo ${nSq >= 2 ? 'fatto' : ''}" style="margin-top:24px"><span class="n">${nSq >= 2 ? '✓' : 3}</span><b class="titolo">Via!</b></div>
-                <p class="muto" style="margin:0 0 12px">${nSq} squadre pronte · ${st.config.crediti} crediti · rosa ${RUOLI.map(r => st.config.limiti[r] + r).join(' ')} · ${st.config.timer}s per rilancio</p>
-                <div style="display:flex;gap:8px;flex-wrap:wrap">
-                    <button class="btn primario grande" data-az="avvia" ${!st.listoneCaricato || !nSq ? 'disabled' : ''}>🚀 Inizia asta</button>
-                    <button class="btn" data-az="mescola" ${nSq < 2 ? 'disabled' : ''}>🎲 Sorteggia ordine</button>
-                </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-                    <button class="btn piccolo" data-az="aggiungi">➕ Aggiungi squadra a mano</button>
-                    <button class="btn piccolo" data-az="bot" title="Squadre automatiche per fare una prova dell'asta da solo">🤖 Aggiungi bot</button>
-                    <button class="btn piccolo" data-az="riparazione">🔧 Asta di riparazione</button>
-                    <button class="btn piccolo" data-az="impostazioni">⚙️ Regole</button>
-                </div>
-            </div>
+            <div class="card">${sinistra}${extra}</div>
             <div class="card" style="text-align:center">
-                <div class="passo ${nSq ? 'fatto' : ''}" style="justify-content:center"><span class="n">${nSq ? '✓' : 2}</span><b class="titolo">Fate entrare i telefoni</b></div>
+                <div class="passo ${nSq ? 'fatto' : ''}" style="justify-content:center"><span class="n">${nSq ? '✓' : (rip ? '★' : 2)}</span><b class="titolo">Fate entrare i telefoni</b></div>
                 <div class="qr-box"><img src="/api/qr.svg?u=${encodeURIComponent(url)}" alt="QR"></div>
                 <div class="url">${esc(url.replace(/^https?:\/\//, ''))}</div>
                 <p class="muto" style="font-size:13px;margin:10px 0 0">${inRete() ? 'Stessa rete Wi-Fi di questo PC. ' : 'Funziona da qualsiasi rete, anche con i dati mobili. '}Inquadra il QR con la fotocamera.</p>
@@ -491,9 +500,12 @@ function palcoSvincoli() {
     const rip = st.riparazione || {};
     const regole = { costo: 'prezzo pagato', meta: 'metà del prezzo pagato', quotazione: 'quotazione attuale', max: 'il maggiore tra prezzo e quotazione', zero: 'nessun rimborso' };
     const pronte = st.squadre.filter(s => s.svincoliConfermati).length;
+    const pr = rip.perReparto, r = st.faseRuolo;
     return `<div class="contenuto-palco entra-su">
-        <h1 class="titolo" style="font-size:42px;margin:0">🔧 Fase svincoli</h1>
-        <p class="muto" style="margin:4px 0 16px">Ogni squadra sceglie dal telefono chi tagliare. Rimborso: <b style="color:var(--testo)">${regole[rip.rimborso]}</b> · ceduti fuori lista: <b style="color:var(--testo)">${regole[rip.rimborsoCeduti]}</b>${rip.bonusCrediti ? ` · bonus <b style="color:var(--testo)">+${rip.bonusCrediti} CR</b>` : ''}${rip.maxSvincoli ? ` · max ${rip.maxSvincoli} svincoli` : ''}. Clicca una squadra per modificarla tu.</p>
+        <h1 class="titolo" style="font-size:42px;margin:0">✂️ Svincoli${pr ? ` <span class="col-${r}">${NOMI_RUOLI[r]}</span>` : ''}</h1>
+        ${pr ? `<div style="display:flex;gap:6px;margin:8px 0 4px">${RUOLI.map((x, i) => `<span class="chip" style="${x === r ? `background:${COLORI_RUOLI[x]};color:#0a0f1a;font-weight:700` : i < RUOLI.indexOf(r) ? 'opacity:.5' : ''}">${i < RUOLI.indexOf(r) ? '✓ ' : ''}${NOMI_RUOLI[x]}</span>`).join('<span class="muto">→</span>')}</div>
+        <p class="muto" style="margin:4px 0 0">Si chiudono da soli quando tutte le squadre hanno confermato; poi chiama solo chi ha i ${NOMI_RUOLI[r].toLowerCase()} incompleti.</p>` : ''}
+        <p class="muto" style="margin:4px 0 16px">Ogni squadra sceglie dal telefono chi tagliare${pr ? ` tra i ${NOMI_RUOLI[r].toLowerCase()}` : ''}. Rimborso: <b style="color:var(--testo)">${regole[rip.rimborso]}</b> · ceduti fuori lista: <b style="color:var(--testo)">${regole[rip.rimborsoCeduti]}</b>${rip.bonusCrediti ? ` · bonus <b style="color:var(--testo)">+${rip.bonusCrediti} CR</b>` : ''}${rip.maxSvincoli ? ` · max ${rip.maxSvincoli} svincoli` : ''}. Clicca una squadra per modificarla tu.</p>
         <div class="svincoli-grid">${st.squadre.map(s => {
             const sv = s.acquisti.filter(a => s.svincoli.includes(String(a.id)));
             const ceduti = s.acquisti.filter(a => a.fuoriLista);
@@ -504,7 +516,7 @@ function palcoSvincoli() {
                 ${ceduti.length ? `<div style="font-size:12px;color:var(--oro);margin-top:6px">✈️ Fuori lista: ${ceduti.map(a => esc(a.nome)).join(', ')}</div>` : ''}
             </div>`;
         }).join('')}</div>
-        <div class="comandi-master"><button class="btn primario grande" data-az="chiudi_svincoli">✂️ Chiudi svincoli e inizia (${pronte}/${st.squadre.length} pronte)</button></div>
+        <div class="comandi-master"><button class="btn ${pr ? '' : 'primario grande'}" data-az="chiudi_svincoli" title="${pr ? 'Chiude subito anche se qualcuno non ha confermato' : ''}">✂️ ${pr ? 'Chiudi adesso' : 'Chiudi svincoli e inizia'} (${pronte}/${st.squadre.length} pronte)</button></div>
     </div>`;
 }
 
@@ -521,7 +533,7 @@ function palcoChiamata() {
         <div style="font-size:22px">${sottotitolo}<span class="puntini"><span>.</span><span>.</span><span>.</span></span></div>
         ${sq ? `<div style="display:flex;gap:8px;justify-content:center;margin-top:18px;flex-wrap:wrap"><span class="chip">💰 <b class="num">${sq.crediti}</b> CR</span><span class="chip">🎯 max <b class="num">${sq.maxPuntata}</b></span>${RUOLI.map(r => `<span class="chip"><span class="col-${r}">●</span> ${sq.slot[r]}/${st.config.limiti[r]}</span>`).join('')}</div>` : ''}
         ${st.modalita === 'riparazione' && st.passiDiFila ? `<p class="muto">${st.passiDiFila} pass${st.passiDiFila > 1 ? 'i' : 'o'} di fila</p>` : ''}
-        <div class="comandi-master"><button class="btn piccolo" data-az="chiama_per">🎙️ Chiama al posto di ${esc(n)}</button>${st.modalita === 'riparazione' ? `<button class="btn piccolo" data-az="passa_per">⏭ Passa per ${esc(n)}</button>` : ''}<button class="btn piccolo" data-az="salta">⏭ Salta turno</button></div>
+        <div class="comandi-master"><button class="btn piccolo" data-az="chiama_per">🎙️ Chiama al posto di ${esc(n)}</button>${st.modalita === 'riparazione' && !(st.riparazione && st.riparazione.perReparto) ? `<button class="btn piccolo" data-az="passa_per">⏭ Passa per ${esc(n)}</button>` : ''}<button class="btn piccolo" data-az="salta">⏭ Salta turno</button></div>
     </div>`;
 }
 
@@ -708,12 +720,8 @@ document.addEventListener('click', async e => {
         case 'importa': $('#file-backup').click(); break;
         case 'importa_rose': $('#file-rose').click(); break;
         case 'crediti': apriCrediti(); break;
-        case 'reset': {
-            const tieni = confirm('NUOVA ASTA: vuoi tenere le stesse squadre (svuotando le rose)?\n\nOK = tieni le squadre\nAnnulla = scegli dopo se cancellare tutto');
-            if (tieni) { M('reset', { tieniSquadre: true }); chiudiModale(); }
-            else if (confirm('⚠️ Cancellare TUTTO (squadre, rose, crediti)?\nUn backup viene salvato comunque nella cartella dati/backup.')) { M('reset', { tieniSquadre: false }); chiudiModale(); }
-            break;
-        }
+        case 'modalita': M('modalita', b.dataset.v); break;
+        case 'reset': apriReset(); break;
     }
 });
 $('#b-pausa').onclick = () => M('pausa');
@@ -766,6 +774,33 @@ $('#file-rose').onchange = async e => {
         <p class="muto" style="font-size:13px">Ora imposta i crediti delle squadre e controlla l'ordine di chiamata.</p>
         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="chiudiModale()">Dopo</button><button class="btn primario" data-az="crediti">💰 Imposta i crediti</button></div>`, 620);
 };
+
+// ---------- RESET ----------
+function apriReset() {
+    const m = modale(`<h2 class="titolo">💣 Ripartire da capo</h2>
+        <div class="card" style="padding:14px;margin-bottom:10px">
+            <b>Nuova asta, stesse squadre</b>
+            <p class="muto" style="font-size:13px;margin:4px 0 10px">Svuota le rose e rimette i crediti di partenza. Squadre, telefoni collegati e listone restano.</p>
+            <button class="btn" id="rs-tieni">Svuota le rose</button>
+        </div>
+        <div class="card" style="padding:14px;border-color:rgba(255,77,94,.5)">
+            <b>🧹 Svuota tutto (reset dell'app)</b>
+            <p class="muto" style="font-size:13px;margin:4px 0 8px">Cancella squadre, rose, crediti, scambi e cronologia: i giocatori dovranno scegliere di nuovo la squadra. Cancella anche la copia di sicurezza sul PC del Master. Il PIN resta.</p>
+            <label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" id="rs-listone" checked> anche il listone</label>
+            <label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" id="rs-storico"> anche storico e albo d'oro</label>
+            <label style="display:flex;gap:8px;align-items:center;margin:4px 0 10px"><input type="checkbox" id="rs-imp"> anche le impostazioni (regole, timer, nome lega)</label>
+            <button class="btn pericolo" id="rs-tutto">🧹 Svuota tutto</button>
+        </div>
+        <p class="muto" style="font-size:12.5px">Prima di cancellare il server salva comunque un backup${inRete() ? ' nella cartella dati/backup' : ''}.</p>
+        <div style="text-align:right"><button class="btn" onclick="chiudiModale()">Annulla</button></div>`, 560);
+    $('#rs-tieni', m).onclick = async () => { if (!confirm('Svuotare tutte le rose tenendo le squadre?')) return; const r = await M('reset', { tieniSquadre: true }); if (r.ok) { toast('Rose svuotate', 'ok'); chiudiModale(); } };
+    $('#rs-tutto', m).onclick = async () => {
+        if (!confirm('⚠️ Svuotare TUTTO? Squadre e rose spariscono e i telefoni dovranno rientrare.')) return;
+        const r = await M('reset', { tutto: true, listone: $('#rs-listone').checked, storico: $('#rs-storico').checked, impostazioni: $('#rs-imp').checked });
+        if (r.ok) { pulisciCopiaLocale(); toast('App svuotata', 'ok'); chiudiModale(); }
+    };
+}
+function pulisciCopiaLocale() { try { localStorage.removeItem(K('backupAuto')); localStorage.removeItem(K('backupListone')); } catch (e) { } }
 
 // ---------- CREDITI DI TUTTE LE SQUADRE ----------
 function apriCrediti() {
@@ -1017,7 +1052,7 @@ function apriRiparazione() {
     const opz = [['meta', 'Metà del prezzo pagato'], ['costo', 'Tutto il prezzo pagato'], ['quotazione', 'Quotazione attuale del listone'], ['max', 'Il maggiore tra prezzo e quotazione'], ['zero', 'Nessun rimborso']];
     const sel = (id, def) => `<select class="campo" id="${id}">${opz.map(([v, t]) => `<option value="${v}" ${v === def ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
     const m = modale(`<h2 class="titolo">🔧 Asta di riparazione</h2>
-        <p class="muto" style="margin-top:0">Funziona così: <b>1)</b> ogni squadra sceglie dal telefono chi svincolare e riceve il rimborso; <b>2)</b> si chiama a turno <b>qualsiasi ruolo</b> in cui si ha posto, con i crediti rimasti; <b>3)</b> chi non vuole chiamare passa, e quando passano tutti di fila l'asta finisce.</p>
+        <label class="interruttore" style="margin-top:0"><span><b>Per reparto (P → D → C → A)</b><br><span class="muto" style="font-size:13px">Per ogni reparto: prima gli svincoli di quel reparto (si chiudono da soli quando tutti hanno confermato), poi chiama solo chi ha il reparto incompleto, finché non lo completa. Poi si passa al reparto dopo.<br>Spento: svincoli di tutti i ruoli insieme, poi si chiama qualsiasi ruolo e chi non vuole più chiamare passa.</span></span><input type="checkbox" id="r-reparto" checked></label>
         <ol class="muto" style="font-size:13.5px;padding-left:18px">
             <li>Se le rose estive non sono già qui, <b>importa il backup JSON</b> dell'asta estiva oppure le <b>rose attuali da Excel</b> (con gli scambi già fatti), poi imposta i crediti di ogni squadra.</li>
             <li><b>Carica il listone aggiornato</b> di gennaio: i giocatori andati via dalla Serie A vengono segnati come "fuori lista" ✈️.</li>
@@ -1027,14 +1062,14 @@ function apriRiparazione() {
             <div><label>Rimborso per gli svincolati</label>${sel('r-rimb', 'meta')}</div>
             <div><label>Rimborso per i fuori lista ✈️</label>${sel('r-ced', 'costo')}</div>
             <div><label>Crediti extra a ogni squadra</label><input class="campo num" type="number" id="r-bonus" value="0" min="0"></div>
-            <div><label>Max svincoli per squadra (0 = liberi)</label><input class="campo num" type="number" id="r-max" value="0" min="0"></div>
+            <div><label>Max svincoli per squadra in tutta la riparazione (0 = liberi)</label><input class="campo num" type="number" id="r-max" value="0" min="0"></div>
         </div>
         <div style="display:flex;justify-content:space-between;gap:8px;margin-top:18px;flex-wrap:wrap">
             <div style="display:flex;gap:8px"><button class="btn" data-az="importa">📥 Importa backup</button><button class="btn" data-az="importa_rose">📋 Rose da Excel</button><button class="btn" data-az="listone">📊 Listone aggiornato</button><button class="btn" data-az="crediti">💰 Crediti squadre</button></div>
-            <div style="display:flex;gap:8px"><button class="btn" onclick="chiudiModale()">Annulla</button><button class="btn primario" id="r-via">Apri gli svincoli</button></div>
+            <div style="display:flex;gap:8px"><button class="btn" onclick="chiudiModale()">Annulla</button><button class="btn primario" id="r-via">🔧 Avvia riparazione</button></div>
         </div>`, 700);
     $('#r-via', m).onclick = async () => {
-        const r = await M('avvia_riparazione', { rimborso: $('#r-rimb').value, rimborsoCeduti: $('#r-ced').value, bonusCrediti: +$('#r-bonus').value, maxSvincoli: +$('#r-max').value });
+        const r = await M('avvia_riparazione', { rimborso: $('#r-rimb').value, rimborsoCeduti: $('#r-ced').value, bonusCrediti: +$('#r-bonus').value, maxSvincoli: +$('#r-max').value, perReparto: $('#r-reparto').checked });
         if (r.ok) chiudiModale();
     };
 }
