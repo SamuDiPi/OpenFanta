@@ -755,7 +755,7 @@ $('#file-rose').onchange = async e => {
     const lista = (titolo, v) => v && v.length ? `<p style="margin:10px 0 4px"><b>${titolo}</b></p><p class="muto" style="margin:0">${v.map(esc).join(' · ')}</p>` : '';
     modale(`<h2 class="titolo">📋 Rose importate</h2>
         <p style="margin-top:0"><b>${r.squadre}</b> squadre, <b>${r.giocatori}</b> giocatori.</p>
-        ${lista('✈️ Non trovati nel listone (restano in rosa come "fuori lista")', r.fuoriLista)}
+        ${lista('➕ Non erano nel listone: aggiunti (ruolo preso dalla posizione nella rosa)', r.fuoriLista)}
         ${lista('⚠️ Nome uguale a più giocatori: controlla che sia quello giusto', r.ambigui)}
         ${lista('⚠️ Doppioni tra squadre', r.doppi)}
         ${lista('❌ Scartati (ruolo non riconoscibile)', r.scartati)}
