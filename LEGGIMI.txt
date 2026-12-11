@@ -64,7 +64,10 @@ L'altra squadra accetta o rifiuta. In ⚙️ puoi chiedere che ogni scambio pass
 
 ASTA DI RIPARAZIONE (gennaio)
 -----------------------------
-1. Se il server non ha le rose estive: Strumenti > Importa backup JSON.
+1. Se il server non ha le rose estive: Strumenti > Importa backup JSON, oppure
+   Strumenti > "📋 Importa rose da Excel" con le rose attuali (squadre affiancate: nome squadra
+   + colonna "costo", un giocatore per riga P-D-C-A, riga "totale" in fondo). Le squadre nuove
+   partono da 0 crediti: impostali dal box di ogni squadra (Crediti > Salva).
 2. Carica il listone aggiornato: chi ha lasciato la Serie A compare con ✈️.
 3. Strumenti > "Avvia asta di riparazione": rimborsi, crediti extra, max svincoli.
 4. Ogni squadra sceglie dal telefono chi svincolare e conferma.

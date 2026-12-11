@@ -246,6 +246,7 @@
 
 <input type="file" id="file-listone" accept=".xlsx,.csv" class="nascosto">
 <input type="file" id="file-backup" accept=".json" class="nascosto">
+<input type="file" id="file-rose" accept=".xlsx,.csv" class="nascosto">
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="/comune.js"></script>
@@ -702,6 +703,7 @@ document.addEventListener('click', async e => {
         case 'pc_lascia': { const n = $('#pc-sq').value; if (confirm(`${n} lascia?`)) M('per_conto', { squadra: n, azione: 'lascio' }); break; }
         case 'schermo': window.open(`/tabellone.html?lega=${encodeURIComponent(LID)}&schermo=1`, '_blank'); break;
         case 'importa': $('#file-backup').click(); break;
+        case 'importa_rose': $('#file-rose').click(); break;
         case 'reset': {
             const tieni = confirm('NUOVA ASTA: vuoi tenere le stesse squadre (svuotando le rose)?\n\nOK = tieni le squadre\nAnnulla = scegli dopo se cancellare tutto');
             if (tieni) { M('reset', { tieniSquadre: true }); chiudiModale(); }
@@ -744,6 +746,21 @@ $('#file-backup').onchange = async e => {
         }
     } catch (err) { toast('File non valido', 'errore'); }
     e.target.value = '';
+};
+$('#file-rose').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (!confirm('Importare le rose da questo file?\nSquadre e rose attuali vengono sostituite (puoi annullare con ↩).\nLe squadre nuove partono da 0 crediti: li imposti dal box di ogni squadra.')) return;
+    const r = await M('importa_rose', { file: await f.arrayBuffer(), nome: f.name });
+    if (!r.ok) return;
+    const lista = (titolo, v) => v && v.length ? `<p style="margin:10px 0 4px"><b>${titolo}</b></p><p class="muto" style="margin:0">${v.map(esc).join(' · ')}</p>` : '';
+    modale(`<h2 class="titolo">📋 Rose importate</h2>
+        <p style="margin-top:0"><b>${r.squadre}</b> squadre, <b>${r.giocatori}</b> giocatori.</p>
+        ${lista('✈️ Non trovati nel listone (restano in rosa come "fuori lista")', r.fuoriLista)}
+        ${lista('⚠️ Nome uguale a più giocatori: controlla che sia quello giusto', r.ambigui)}
+        ${lista('⚠️ Doppioni tra squadre', r.doppi)}
+        ${lista('❌ Scartati (ruolo non riconoscibile)', r.scartati)}
+        <p class="muto" style="font-size:13px">Ora imposta i crediti di ogni squadra (clic sul box della squadra → Crediti) e controlla l'ordine di chiamata.</p>
+        <div style="text-align:right;margin-top:14px"><button class="btn primario" onclick="chiudiModale()">OK</button></div>`, 620);
 };
 async function esporta(tipo) {
     const r = await new Promise(res => socket.emit('esporta', tipo, res));
@@ -809,6 +826,7 @@ function apriStrumenti() {
         <div class="strumenti-grid">
             <button class="btn" data-az="listone">📊 Carica listone (.xlsx/.csv)</button>
             <button class="btn" data-az="importa">📥 Importa backup JSON</button>
+            <button class="btn" data-az="importa_rose" ${f === 'asta' ? 'disabled' : ''} title="Excel con le squadre affiancate: nome squadra + colonna costo, un giocatore per riga">📋 Importa rose da Excel</button>
         </div>
         <div class="sezione-t">Gestione asta</div>
         <div class="strumenti-grid">
@@ -956,7 +974,7 @@ function apriRiparazione() {
     const m = modale(`<h2 class="titolo">🔧 Asta di riparazione</h2>
         <p class="muto" style="margin-top:0">Funziona così: <b>1)</b> ogni squadra sceglie dal telefono chi svincolare e riceve il rimborso; <b>2)</b> si chiama a turno <b>qualsiasi ruolo</b> in cui si ha posto, con i crediti rimasti; <b>3)</b> chi non vuole chiamare passa, e quando passano tutti di fila l'asta finisce.</p>
         <ol class="muto" style="font-size:13.5px;padding-left:18px">
-            <li>Se le rose estive non sono già qui, <b>importa il backup JSON</b> dell'asta estiva (Strumenti).</li>
+            <li>Se le rose estive non sono già qui, <b>importa il backup JSON</b> dell'asta estiva oppure le <b>rose attuali da Excel</b> (con gli scambi già fatti), poi imposta i crediti di ogni squadra.</li>
             <li><b>Carica il listone aggiornato</b> di gennaio: i giocatori andati via dalla Serie A vengono segnati come "fuori lista" ✈️.</li>
             <li>Ordina le squadre trascinando i box (es. dall'ultima in classifica alla prima).</li>
         </ol>
@@ -967,7 +985,7 @@ function apriRiparazione() {
             <div><label>Max svincoli per squadra (0 = liberi)</label><input class="campo num" type="number" id="r-max" value="0" min="0"></div>
         </div>
         <div style="display:flex;justify-content:space-between;gap:8px;margin-top:18px;flex-wrap:wrap">
-            <div style="display:flex;gap:8px"><button class="btn" data-az="importa">📥 Importa backup</button><button class="btn" data-az="listone">📊 Listone aggiornato</button></div>
+            <div style="display:flex;gap:8px"><button class="btn" data-az="importa">📥 Importa backup</button><button class="btn" data-az="importa_rose">📋 Rose da Excel</button><button class="btn" data-az="listone">📊 Listone aggiornato</button></div>
             <div style="display:flex;gap:8px"><button class="btn" onclick="chiudiModale()">Annulla</button><button class="btn primario" id="r-via">Apri gli svincoli</button></div>
         </div>`, 700);
     $('#r-via', m).onclick = async () => {
