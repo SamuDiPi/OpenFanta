@@ -883,6 +883,7 @@ function apriImpostazioni() {
         ${chk('i-reaz', c.reazioni, 'Reazioni', 'I partecipanti possono mandare emoji che volano sul tabellone')}
         ${chk('i-scambi', c.scambiAttivi, 'Scambi tra squadre', 'Le squadre possono proporsi scambi di giocatori e crediti dal telefono')}
         ${chk('i-scambiok', c.scambiApprovazione, 'Scambi approvati dal Master', 'Uno scambio accettato diventa effettivo solo dopo il tuo OK')}
+        ${chk('i-codice', c.codiceAccesso, 'Codice segreto per entrare', 'Dal telefono, per entrare in una squadra serve il suo codice di 4 cifre (lo vedi cliccando sulla squadra). Se è spento basta toccare il nome: ci si fida')}
         <div class="sezione-t">PIN Master</div>
         <div style="display:flex;gap:8px"><input class="campo num" id="i-pin" placeholder="Nuovo PIN (4-8 cifre)" inputmode="numeric"><button class="btn" id="i-pin-ok">Cambia PIN</button></div>
         <p class="muto" style="font-size:12.5px">PIN attuale: <b>${esc(pinMaster || '—')}</b>. Serve per aprire il tabellone da un altro dispositivo (co-Master).</p>
@@ -891,7 +892,7 @@ function apriImpostazioni() {
         const v = id => +$('#' + id).value, k = id => $('#' + id).checked;
         const dati = { nomeLega: $('#i-nome').value, stagione: $('#i-stagione').value, tipoAsta: $('#i-tipo').value, timer: v('i-timer'), timerOffline: v('i-timeroff'), timerLibero: v('i-timerlib'), timerBusta: v('i-timerbus'),
             chiamataLibera: k('i-chiamlib'), baseDaQuotazione: k('i-base'), terzoPortiere: k('i-terzo'), maxStessaSquadra: v('i-maxsq'), tettoReparto: Object.fromEntries(RUOLI.map(r => [r, v('i-tetto-' + r)])),
-            mantra: k('i-mantra'), confermaAutomatica: k('i-auto'), secondiConfermaAuto: v('i-secauto'), reazioni: k('i-reaz'), scambiAttivi: k('i-scambi'), scambiApprovazione: k('i-scambiok') };
+            mantra: k('i-mantra'), confermaAutomatica: k('i-auto'), secondiConfermaAuto: v('i-secauto'), reazioni: k('i-reaz'), scambiAttivi: k('i-scambi'), scambiApprovazione: k('i-scambiok'), codiceAccesso: k('i-codice') };
         if (inizio) { dati.crediti = v('i-crediti'); dati.limiti = Object.fromEntries(RUOLI.map(r => [r, v('i-lim-' + r)])); }
         const r = await M('config', dati); if (r.ok) { toast('Impostazioni salvate', 'ok'); chiudiModale(); }
     };

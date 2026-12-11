@@ -8,6 +8,8 @@ AVVIO VELOCE (sul tuo PC)
 2. Si apre il tabellone:  http://localhost:3000/tabellone.html
 3. Gli altri inquadrano il QR sul tabellone (stessa Wi-Fi del PC).
    Con la versione online (Render) la Wi-Fi non conta: si entra da qualsiasi rete, anche con i dati mobili.
+4. Sul telefono ognuno tocca la sua squadra nella lista ed è dentro. Se vuoi che serva anche il
+   codice segreto di 4 cifre: ⚙️ > "Codice segreto per entrare" (il codice lo vedi cliccando sulla squadra).
 Se avevi già usato la versione 2, l'asta salvata viene importata da sola.
 
 

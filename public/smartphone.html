@@ -52,7 +52,12 @@
 
     /* login */
     #login { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 24px; background: var(--bg); }
-    #login .card { padding: 26px; width: min(420px, 100%); }
+    #login .card { padding: 26px; width: min(420px, 100%); max-height: calc(100vh - 48px); overflow-y: auto; }
+    .l-squadre { display: grid; gap: 8px; }
+    .l-squadre button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: inherit; font: inherit; font-size: 17px; font-weight: 600; text-align: left; cursor: pointer; }
+    .l-squadre button:active, .l-squadre button.scelta { border-color: var(--accento); background: rgba(61,155,255,.15); }
+    .l-squadre .st { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; flex: none; }
+    .l-squadre .on { margin-left: auto; font-size: 12px; font-weight: 400; }
 
     /* stati */
     .hero { text-align: center; padding: 26px 10px; }
@@ -168,8 +173,12 @@
     <div class="card">
         <div class="logo" style="width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:28px;background:linear-gradient(135deg,var(--accento),#6ee7b7);margin-bottom:14px">🔨</div>
         <h1 class="titolo" style="margin:0;font-size:30px">Asta <span class="intro-lega">FantaSchifido</span></h1>
-        <p class="muto" style="margin:6px 0 18px">Entra con il nome della tua squadra.</p>
-        <input class="campo" id="l-nome" placeholder="Nome squadra" maxlength="24" autocomplete="off" style="font-size:18px">
+        <p class="muto" style="margin:6px 0 18px" id="l-intro">Entra con il nome della tua squadra.</p>
+        <div id="l-squadre" class="l-squadre"></div>
+        <button class="btn fantasma nascosto" id="l-nuova-btn" style="width:100%;margin-top:8px">➕ La mia squadra non c'è</button>
+        <div id="l-nuova">
+            <input class="campo" id="l-nome" placeholder="Nome squadra" maxlength="24" autocomplete="off" style="font-size:18px">
+        </div>
         <div id="l-codice-box" class="nascosto" style="margin-top:10px">
             <input class="campo num" id="l-codice" placeholder="Codice segreto (4 cifre)" inputmode="numeric" maxlength="6" style="font-size:20px;text-align:center;letter-spacing:.3em">
             <p class="muto" style="font-size:12.5px;margin:6px 0 0">Lo trovi sul telefono con cui sei entrato la prima volta, o chiedilo al Master.</p>
@@ -246,25 +255,52 @@ async function login(nome, codice) {
         render(); return true;
     }
     $('#login').classList.remove('nascosto'); $('#app').classList.add('nascosto');
-    if (r.serveCodice) { $('#l-codice-box').classList.remove('nascosto'); $('#l-nome').value = r.nome; }
+    if (r.serveCodice) { sceltaLogin = r.nome; nuovaAperta = false; $('#l-nome').value = r.nome; }
+    renderLogin();
+    if (r.serveCodice) $('#l-codice-box').classList.remove('nascosto');
     if (nome) toast(r.errore, 'errore');
     return false;
 }
+
+// Lista delle squadre esistenti: si tocca la propria (con il codice, se il Master l'ha attivato in ⚙️).
+// Il campo per scrivere un nome nuovo resta solo se non ci sono squadre o prima dell'inizio dell'asta.
+let sceltaLogin = null, nuovaAperta = false;
+function renderLogin() {
+    if (!st || $('#login').classList.contains('nascosto')) return;
+    const squadre = st.squadre.filter(s => !s.bot);
+    const lista = squadre.length > 0 && !nuovaAperta;
+    const serveCodice = !!st.config.codiceAccesso;
+    if (sceltaLogin && !squadre.some(s => s.nomeSquadra === sceltaLogin)) sceltaLogin = null;
+    $('#l-intro').textContent = lista ? 'Tocca la tua squadra.' : 'Scrivi il nome della tua squadra.';
+    $('#l-squadre').innerHTML = lista ? squadre.map(s => `<button type="button" data-sq="${esc(s.nomeSquadra)}" class="${sceltaLogin === s.nomeSquadra ? 'scelta' : ''}"><span class="st" style="background:${esc(s.colore || 'rgba(255,255,255,.08)')}">${esc(s.stemma || '⚽')}</span><span>${esc(s.nomeSquadra)}</span>${s.online ? '<span class="on muto">🟢 già collegata</span>' : ''}</button>`).join('') : '';
+    $('#l-nuova-btn').classList.toggle('nascosto', !lista || st.fase !== 'setup');
+    $('#l-nuova').classList.toggle('nascosto', lista);
+    $('#l-codice-box').classList.toggle('nascosto', !(serveCodice && lista && sceltaLogin));
+    $('#l-entra').classList.toggle('nascosto', lista && !(serveCodice && sceltaLogin));
+}
+$('#l-squadre').addEventListener('click', e => {
+    const b = e.target.closest('[data-sq]'); if (!b) return;
+    sbloccaAudio();
+    sceltaLogin = b.dataset.sq;
+    if (st && st.config.codiceAccesso) { renderLogin(); $('#l-codice').focus(); }
+    else login(sceltaLogin, '');
+});
+$('#l-nuova-btn').onclick = () => { nuovaAperta = true; sceltaLogin = null; renderLogin(); $('#l-nome').focus(); };
 socket.on('connect', () => {
     socket.emit('visibile', document.visibilityState === 'visible');
     if (io_.nome) login(io_.nome, io_.codice);
-    else { $('#login').classList.remove('nascosto'); }
+    else { $('#login').classList.remove('nascosto'); renderLogin(); }
 });
 socket.on('disconnect', () => toast('Connessione persa, riconnessione...', 'errore'));
-$('#l-entra').onclick = () => { sbloccaAudio(); const n = $('#l-nome').value.trim(); if (n) login(n, $('#l-codice').value.trim()); };
+$('#l-entra').onclick = () => { sbloccaAudio(); const n = sceltaLogin && !nuovaAperta ? sceltaLogin : $('#l-nome').value.trim(); if (n) login(n, $('#l-codice').value.trim()); };
 $('#l-nome').addEventListener('keydown', e => { if (e.key === 'Enter') $('#l-entra').click(); });
 $('#l-codice').addEventListener('keydown', e => { if (e.key === 'Enter') $('#l-entra').click(); });
 socket.on('server_resettato', d => {
     if (d && d.tieniSquadre) { toast('Nuova asta: rose azzerate'); return; }
-    io_ = {}; salvaSessione(); $('#app').classList.add('nascosto'); $('#login').classList.remove('nascosto'); $('#l-codice-box').classList.add('nascosto');
+    io_ = {}; salvaSessione(); $('#app').classList.add('nascosto'); $('#login').classList.remove('nascosto'); sceltaLogin = null; renderLogin();
     toast('Il Master ha azzerato l\'asta: rientra con la tua squadra');
 });
-socket.on('eliminata', () => { io_ = {}; salvaSessione(); $('#app').classList.add('nascosto'); $('#login').classList.remove('nascosto'); toast('La tua squadra è stata eliminata dal Master', 'errore'); });
+socket.on('eliminata', () => { io_ = {}; salvaSessione(); $('#app').classList.add('nascosto'); $('#login').classList.remove('nascosto'); sceltaLogin = null; renderLogin(); toast('La tua squadra è stata eliminata dal Master', 'errore'); });
 socket.on('rinominata', n => { io_.nome = n; salvaSessione(); toast('La tua squadra ora si chiama ' + n); });
 socket.on('avviso', a => toast(a.msg, a.tipo));
 socket.on('reazione', r => { if (r.squadra !== io_.nome) emojiVolante(r.e, r.squadra, document.body, 42); });
@@ -276,6 +312,7 @@ socket.on('stato', s => {
     if (primaVolta) caricaPref();
     $$('.intro-lega').forEach(e => e.textContent = s.config.nomeLega);
     document.title = 'Asta ' + s.config.nomeLega;
+    renderLogin();
     render();
 });
 
@@ -361,7 +398,7 @@ function renderAsta(me) {
     prec.chiave = chiave + Math.random();
     if (st.fase === 'setup') {
         box.innerHTML = `<div class="hero"><div class="big">⏳</div><h2 class="titolo">Sei dentro!</h2><p class="muto">Aspettiamo che il Master dia il via.</p></div>
-        <div class="card" style="padding:16px;text-align:center"><div class="etichetta muto" style="font-size:12px;text-transform:uppercase;letter-spacing:.08em">Il tuo codice segreto</div><div class="num" style="font-size:40px;letter-spacing:.3em;color:var(--oro)">${esc(io_.codice || '')}</div><div class="muto" style="font-size:12.5px">Ti serve per rientrare da un altro telefono. Non dirlo agli avversari 😏</div></div>
+        ${st.config.codiceAccesso ? `<div class="card" style="padding:16px;text-align:center"><div class="etichetta muto" style="font-size:12px;text-transform:uppercase;letter-spacing:.08em">Il tuo codice segreto</div><div class="num" style="font-size:40px;letter-spacing:.3em;color:var(--oro)">${esc(io_.codice || '')}</div><div class="muto" style="font-size:12.5px">Ti serve per rientrare da un altro telefono. Non dirlo agli avversari 😏</div></div>` : ''}
         <div class="sez"><b>In lega (${st.squadre.length})</b></div>
         ${st.squadre.map((s, i) => `<div class="riga"><span class="num muto" style="width:22px">${i + 1}</span><span class="pallino ${s.online ? 'on' : ''}"></span><span class="n"><div>${esc(s.nomeSquadra)}</div></span></div>`).join('')}
         ${cartaNotifiche()}
@@ -605,7 +642,7 @@ document.addEventListener('click', async e => {
         case 'sv-conferma': if (me.svincoliConfermati) A('svincoli', { riapri: true }); else if (confirm(`Confermi ${sceltiSvincoli.size} svincoli?`)) A('svincoli', { ids: [...sceltiSvincoli], conferma: true }); break;
         case 'lavagna': apriLavagna(); break;
         case 'installa': installa(); break;
-        case 'esci': if (confirm('Uscire da questa squadra su questo telefono?\nPer rientrare ti servirà il codice ' + io_.codice)) { socket.emit('logout'); io_ = {}; salvaSessione(); location.reload(); } break;
+        case 'esci': if (confirm('Uscire da questa squadra su questo telefono?' + (st.config.codiceAccesso ? '\nPer rientrare ti servirà il codice ' + io_.codice : ''))) { socket.emit('logout'); io_ = {}; salvaSessione(); location.reload(); } break;
         case 'audio': audioAttivo = !audioAttivo; localStorage.setItem('audio', audioAttivo ? '1' : '0'); renderTab(); break;
     }
 });
@@ -640,7 +677,7 @@ function renderRosa(me) {
             <button class="btn" data-az="audio">${audioAttivo ? '🔊 Suoni attivi' : '🔇 Suoni spenti'}</button>
             <button class="btn" data-az="esci">🚪 Esci</button>
         </div>
-        <div class="card" style="padding:12px;margin-top:10px;text-align:center"><span class="muto" style="font-size:12px">Codice segreto per rientrare:</span> <b class="num" style="color:var(--oro);font-size:20px;letter-spacing:.2em">${esc(io_.codice || '')}</b></div>
+        ${st.config.codiceAccesso ? `<div class="card" style="padding:12px;margin-top:10px;text-align:center"><span class="muto" style="font-size:12px">Codice segreto per rientrare:</span> <b class="num" style="color:var(--oro);font-size:20px;letter-spacing:.2em">${esc(io_.codice || '')}</b></div>` : ''}
         ${pulsanteInstalla()}`;
 }
 
